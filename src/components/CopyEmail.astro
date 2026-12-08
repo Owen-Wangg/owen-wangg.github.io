@@ -1,0 +1,71 @@
+---
+import { site } from '../site';
+---
+
+<div class="copy-email">
+  <a class="address" href={`mailto:${site.email}`} data-email-address>{site.email}</a>
+  <button type="button" class="btn" data-copy-email hidden>
+    <span data-label>Copy</span>
+  </button>
+  <p class="visually-hidden" role="status" data-copy-status></p>
+</div>
+
+<style>
+  .copy-email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+  }
+  .address {
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration-color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+  .btn[hidden] { display: none; }
+  /* Keep the button's space while the script decides to show it, so the links below don't jump. */
+  :global(html.js) .btn[hidden] { display: inline-flex; visibility: hidden; }
+  .btn[data-copied] { border-color: var(--accent); color: var(--accent); }
+</style>
+
+<script>
+  import { copyText } from '../lib/clipboard';
+
+  document.querySelectorAll<HTMLElement>('.copy-email').forEach((root) => {
+    const btn = root.querySelector<HTMLButtonElement>('[data-copy-email]');
+    const label = root.querySelector<HTMLElement>('[data-label]');
+    const status = root.querySelector<HTMLElement>('[data-copy-status]');
+    const address = root.querySelector<HTMLAnchorElement>('[data-email-address]');
+    if (!btn || !label || !status || !address) return;
+    if (!navigator.clipboard?.writeText || !window.isSecureContext) return;
+
+    btn.hidden = false;
+    let timer: number | undefined;
+
+    btn.addEventListener('click', async () => {
+      const ok = await copyText(address.textContent?.trim() ?? '');
+      window.clearTimeout(timer);
+      if (ok) {
+        btn.dataset.copied = '';
+        label.textContent = 'Copied ✓';
+        status.textContent = 'Email address copied to clipboard';
+      } else {
+        // Fall back: select the address so Ctrl/⌘+C works.
+        const range = document.createRange();
+        range.selectNodeContents(address);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        label.textContent = 'Press Ctrl+C';
+        status.textContent = 'Could not copy automatically. The address is selected.';
+      }
+      timer = window.setTimeout(() => {
+        delete btn.dataset.copied;
+        label.textContent = 'Copy';
+        status.textContent = '';
+      }, 2000);
+    });
+  });
+</script>

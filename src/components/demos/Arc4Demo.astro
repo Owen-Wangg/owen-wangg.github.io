@@ -1,0 +1,217 @@
+---
+import DemoFrame from './DemoFrame.astro';
+import { DEMO_CIPHERTEXT } from '../../lib/demos/arc4';
+
+const cipherHex = [...DEMO_CIPHERTEXT].map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+---
+
+<DemoFrame id="arc4" title="Crack it in your browser">
+  <Fragment slot="intro">
+    <p>
+      Below is the real 77-byte demo ciphertext from the repo. Your browser can brute-force it with the same algorithm:
+      for each 24-bit key, run the key schedule, decrypt, and reject the key at the first byte that isn't printable ASCII.
+      The work is split across Web Workers the way my design splits keys across cores: worker <em>i</em> tries keys
+      <em>i</em>, <em>i</em>&nbsp;+&nbsp;<em>N</em>, <em>i</em>&nbsp;+&nbsp;2<em>N</em>, and so on.
+    </p>
+  </Fragment>
+
+  <div class="cipher">
+    <p class="demo-note">Ciphertext ({DEMO_CIPHERTEXT.length} bytes)</p>
+    <p class="cipher__hex demo-mono">{cipherHex}</p>
+  </div>
+
+  <div class="demo-controls">
+    <button type="button" class="btn btn--primary" data-ref="run-many">Crack with workers</button>
+    <button type="button" class="btn" data-ref="run-one">Crack with 1 worker</button>
+    <button type="button" class="btn" data-ref="stop" disabled>Stop</button>
+  </div>
+
+  <div class="space" aria-hidden="true">
+    <div class="space__bar"><div class="space__fill" data-ref="space-fill"></div></div>
+    <div class="space__labels demo-mono"><span>key 0x000000</span><span>0xFFFFFF</span></div>
+  </div>
+
+  <ol class="lanes" data-ref="lanes" aria-label="Workers"></ol>
+
+  <dl class="demo-stats" aria-live="off">
+    <div><dt>Keys tested</dt><dd data-ref="tested">0</dd></div>
+    <div><dt>Keys per second</dt><dd data-ref="rate">–</dd></div>
+    <div><dt>Elapsed</dt><dd data-ref="elapsed">–</dd></div>
+    <div><dt>Bytes checked per wrong key</dt><dd data-ref="avg">–</dd></div>
+  </dl>
+
+  <p class="demo-readout" role="status" data-ref="status">Ready.</p>
+
+  <div class="result" data-ref="result" hidden>
+    <p class="demo-note">Plaintext</p>
+    <p class="result__text" data-ref="plaintext"></p>
+  </div>
+
+  <p class="demo-note">
+    Bytes checked per wrong key is why fail-fast matters: almost every wrong key is rejected within the first two bytes
+    instead of after all 77. On the board, 24 cores on a 50 MHz clock find this key in about 2.0 s, compared with about
+    35 s for the original two-core design.
+  </p>
+</DemoFrame>
+
+<style>
+  .cipher { display: grid; gap: var(--s-1); }
+  .cipher__hex {
+    margin: 0;
+    color: var(--muted);
+    word-spacing: 0.15em;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+  }
+  .space { display: grid; gap: var(--s-1); }
+  .space__bar {
+    height: 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .space__fill {
+    height: 100%;
+    width: 100%;
+    transform-origin: left;
+    transform: scaleX(0);
+    background: var(--accent);
+  }
+  .space__labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.72rem; }
+  .lanes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lanes:empty { display: none; }
+  .lanes :global(li) {
+    display: grid;
+    padding: var(--s-1) var(--s-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .lanes :global(li.is-winner) { border-color: var(--accent); color: var(--text); }
+  .lanes :global(li strong) { font-weight: 600; color: var(--text); }
+  .result { display: grid; gap: var(--s-1); }
+  .result[hidden] { display: none; }
+  .result__text {
+    margin: 0;
+    padding: var(--s-3);
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import { DEMO_CIPHERTEXT, KEY_SPACE, decrypt, type CrackMessage } from '../../lib/demos/arc4';
+  import { el, fmtInt, hex, mountDemo, ref } from '../../lib/demos/dom';
+
+  mountDemo('arc4', (root) => {
+    const many = Math.max(2, Math.min(navigator.hardwareConcurrency || 4, 8));
+    const runMany = ref<HTMLButtonElement>(root, 'run-many');
+    const runOne = ref<HTMLButtonElement>(root, 'run-one');
+    const stopBtn = ref<HTMLButtonElement>(root, 'stop');
+    const lanes = ref<HTMLOListElement>(root, 'lanes');
+    const fill = ref(root, 'space-fill');
+    const status = ref(root, 'status');
+    const result = ref(root, 'result');
+    runMany.textContent = `Crack with ${many} workers`;
+
+    let workers: Worker[] = [];
+    let tested: number[] = [];
+    let bytes: number[] = [];
+    let laneEls: HTMLLIElement[] = [];
+    let started = 0;
+    let timer = 0;
+    let done = 0;
+
+    const total = () => tested.reduce((a, b) => a + b, 0);
+
+    function update() {
+      const t = total();
+      const secs = (performance.now() - started) / 1000;
+      ref(root, 'tested').textContent = fmtInt(t);
+      ref(root, 'elapsed').textContent = `${secs.toFixed(2)} s`;
+      ref(root, 'rate').textContent = secs > 0.05 ? fmtInt(Math.round(t / secs)) : '–';
+      const b = bytes.reduce((a, c) => a + c, 0);
+      ref(root, 'avg').textContent = t ? (b / t).toFixed(2) : '–';
+      fill.style.transform = `scaleX(${Math.min(1, t / KEY_SPACE)})`;
+      laneEls.forEach((li, i) => {
+        li.querySelector('span')!.textContent = fmtInt(tested[i]);
+      });
+    }
+
+    function setRunning(running: boolean) {
+      runMany.disabled = running;
+      runOne.disabled = running;
+      stopBtn.disabled = !running;
+    }
+
+    function stop(message: string) {
+      workers.forEach((w) => w.terminate());
+      workers = [];
+      cancelAnimationFrame(timer);
+      update();
+      setRunning(false);
+      status.textContent = message;
+    }
+
+    function tick() {
+      update();
+      timer = requestAnimationFrame(tick);
+    }
+
+    function start(n: number) {
+      stop('');
+      tested = Array(n).fill(0);
+      bytes = Array(n).fill(0);
+      done = 0;
+      result.hidden = true;
+      laneEls = Array.from({ length: n }, (_, i) => {
+        const li = el('li');
+        li.append(el('strong', '', `worker ${i}`), el('span', '', '0'));
+        return li;
+      });
+      lanes.replaceChildren(...laneEls);
+      setRunning(true);
+      status.textContent = `Searching with ${n} worker${n > 1 ? 's' : ''}…`;
+      started = performance.now();
+      timer = requestAnimationFrame(tick);
+
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(new URL('../../lib/demos/arc4.worker.ts', import.meta.url), { type: 'module' });
+        w.onmessage = (event: MessageEvent<CrackMessage>) => {
+          const m = event.data;
+          tested[m.worker] = m.tested;
+          bytes[m.worker] = m.bytes;
+          if (m.type === 'found') {
+            const secs = ((performance.now() - started) / 1000).toFixed(2);
+            laneEls[m.worker]?.classList.add('is-winner');
+            stop(`Found key 0x${hex(m.key, 6)} in ${secs} s. Worker ${m.worker} found it.`);
+            ref(root, 'plaintext').textContent = decrypt(m.key, DEMO_CIPHERTEXT);
+            result.hidden = false;
+          } else if (m.type === 'exhausted' && ++done === n) {
+            stop('Searched every key without a match.');
+          }
+        };
+        w.onerror = () => stop('This browser could not start a Web Worker.');
+        w.postMessage({ worker: i, workers: n });
+        workers.push(w);
+      }
+    }
+
+    runMany.addEventListener('click', () => start(many));
+    runOne.addEventListener('click', () => start(1));
+    stopBtn.addEventListener('click', () => stop('Stopped.'));
+  });
+</script>

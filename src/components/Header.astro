@@ -1,0 +1,101 @@
+---
+import { site } from '../site';
+import ThemeToggle from './ThemeToggle.astro';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+  { href: '/#projects', label: 'Projects' },
+  { href: '/#experience', label: 'Experience' },
+  { href: '/contact', label: 'Contact', current: path === '/contact' },
+];
+---
+
+<header class="site-header container">
+  <a class="home" href="/" aria-label={`${site.name}, home`}>{site.name}</a>
+  <nav aria-label="Primary">
+    <ul>
+      {
+        links.map((l) => (
+          <li>
+            <a href={l.href} aria-current={l.current ? 'page' : undefined}>
+              {l.label}
+            </a>
+          </li>
+        ))
+      }
+      <li><a href={site.resume} target="_blank" rel="noopener noreferrer">Resume<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+    </ul>
+  </nav>
+  <div class="tools">
+    <button
+      type="button"
+      class="palette-trigger"
+      data-palette-open
+      aria-keyshortcuts="Control+K Meta+K"
+      aria-haspopup="dialog"
+      hidden
+    >
+      <span class="visually-hidden">Open command menu</span>
+      <kbd aria-hidden="true"><span data-mod>Ctrl</span> K</kbd>
+    </button>
+    <ThemeToggle />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    padding-block: var(--s-5);
+    font-size: var(--step--1);
+  }
+  .home {
+    font-weight: 600;
+    text-decoration: none;
+    margin-right: auto;
+  }
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav a {
+    text-decoration: none;
+    color: var(--muted);
+  }
+  nav a:hover,
+  nav a[aria-current='page'] {
+    color: var(--text);
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .palette-trigger {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 var(--s-1);
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .palette-trigger[hidden] { display: none; }
+  /* Hold the trigger's space until palette.ts reveals it, so the header doesn't shift. */
+  :global(html.js) .palette-trigger[hidden] { display: inline-flex; visibility: hidden; }
+  .palette-trigger kbd { pointer-events: none; }
+  @media (hover: hover) {
+    .palette-trigger:hover kbd { border-color: var(--muted); color: var(--text); }
+  }
+  @media (max-width: 40rem) {
+    .site-header { flex-wrap: wrap; row-gap: var(--s-2); }
+    nav { order: 3; width: 100%; }
+    .palette-trigger { display: none !important; }
+  }
+</style>

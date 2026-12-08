@@ -1,0 +1,183 @@
+---
+import { getCollection } from 'astro:content';
+import { site } from '../site';
+
+type Item = { id: string; label: string; group: string; keywords: string; href?: string; action?: string; newTab?: boolean };
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => Number(b.data.featured) - Number(a.data.featured) || b.data.date.valueOf() - a.data.date.valueOf(),
+);
+
+type Demo = NonNullable<(typeof projects)[number]['data']['demo']>;
+
+/** One palette command per demo; each jumps to the demo section on its project page. */
+const demoLabels: Record<Demo, string> = {
+  allocator: 'Try the memory allocator',
+  arc4: 'Crack ARC4 in your browser',
+  shell: 'Try the shell’s job control',
+  agentvault: 'Walk through a prompt injection',
+  cpu: 'Step through the CPU',
+  circle: 'Draw circles on the renderer',
+  baccarat: 'Deal a baccarat hand',
+};
+
+const demos: Item[] = projects
+  .filter((p) => p.data.demo)
+  .map((p) => ({
+    id: `demo-${p.data.demo}`,
+    label: demoLabels[p.data.demo!],
+    group: 'Demos',
+    keywords: `demo interactive try play run ${p.data.title}`,
+    href: `/projects/${p.id}#demo`,
+  }));
+
+const items: Item[] = [
+  { id: 'go-home', label: 'Home', group: 'Go to', keywords: 'top start index', href: '/' },
+  { id: 'go-projects', label: 'Projects', group: 'Go to', keywords: 'work portfolio', href: '/#projects' },
+  { id: 'go-experience', label: 'Experience', group: 'Go to', keywords: 'jobs internships work history', href: '/#experience' },
+  { id: 'go-contact', label: 'Contact', group: 'Go to', keywords: 'email reach hire', href: '/contact' },
+  ...projects.map((p) => ({
+    id: `project-${p.id}`,
+    label: p.data.title,
+    group: 'Projects',
+    keywords: p.data.tech.join(' '),
+    href: `/projects/${p.id}`,
+  })),
+  ...demos,
+  ...projects
+    .filter((p) => p.data.videoUrl)
+    .map((p) => ({
+      id: `video-${p.id}`,
+      label: `Watch the ${p.data.title} demo video`,
+      group: 'Demos',
+      keywords: 'video youtube watch recording hackathon',
+      href: p.data.videoUrl,
+      newTab: true,
+    })),
+  { id: 'act-email', label: 'Copy email address', group: 'Actions', keywords: 'mail contact clipboard', action: 'copy-email' },
+  { id: 'act-resume', label: 'Open resume (PDF)', group: 'Actions', keywords: 'cv pdf download', href: site.resume, newTab: true },
+  { id: 'act-github', label: 'GitHub', group: 'Actions', keywords: 'code repos source', href: site.github, newTab: true },
+  { id: 'act-linkedin', label: 'LinkedIn', group: 'Actions', keywords: 'profile network', href: site.linkedin, newTab: true },
+  { id: 'act-theme', label: 'Toggle light / dark theme', group: 'Actions', keywords: 'dark mode light mode appearance', action: 'toggle-theme' },
+];
+---
+
+<dialog class="palette" data-palette aria-label="Command menu" data-email={site.email}>
+  <div class="palette-inner">
+    <label for="palette-input" class="visually-hidden">Search pages and actions</label>
+    <input
+      id="palette-input"
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="palette-list"
+      aria-autocomplete="list"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Jump to a page or action…"
+    />
+    <ul id="palette-list" role="listbox" aria-label="Results">
+      {
+        items.map((i) => (
+          <li
+            id={`palette-${i.id}`}
+            role="option"
+            aria-selected="false"
+            data-label={i.label.toLowerCase()}
+            data-keywords={`${i.group} ${i.keywords}`.toLowerCase()}
+            data-href={i.href}
+            data-action={i.action}
+            data-newtab={i.newTab ? '' : undefined}
+          >
+            <span>{i.label}</span>
+            <span class="group">{i.group}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="empty" data-empty hidden>No matches.</p>
+    <p class="hint meta" aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p>
+  </div>
+  <p class="visually-hidden" role="status" data-palette-status></p>
+</dialog>
+
+<style>
+  .palette {
+    width: min(34rem, 100% - 2rem);
+    max-height: min(28rem, 80dvh);
+    margin: 12vh auto auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 16px 48px oklch(0 0 0 / 0.18);
+  }
+  .palette::backdrop {
+    background: oklch(0.2 0.01 85 / 0.35);
+  }
+  .palette-inner {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+  }
+  input {
+    width: 100%;
+    padding: var(--s-4);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: max(16px, var(--step-0));
+  }
+  input:focus { outline: none; }
+  ul {
+    margin: 0;
+    padding: var(--s-2);
+    list-style: none;
+    overflow-y: auto;
+  }
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-2) var(--s-3);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: var(--step--1);
+  }
+  li[hidden] { display: none; }
+  li[aria-selected='true'] {
+    background: var(--surface);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .group {
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+  .empty {
+    padding: var(--s-3) var(--s-5);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .empty[hidden] { display: none; }
+  .hint {
+    padding: var(--s-2) var(--s-4);
+    border-top: 1px solid var(--line);
+  }
+  @media (hover: none) {
+    .hint { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .palette[open] { animation: palette-in 160ms var(--ease-out); }
+    @keyframes palette-in {
+      from { opacity: 0; transform: translateY(-4px) scale(0.99); }
+    }
+  }
+</style>
+
+<script>
+  import { initPalette } from '../lib/palette';
+  initPalette();
+</script>

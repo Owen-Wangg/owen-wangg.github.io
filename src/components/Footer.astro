@@ -1,0 +1,64 @@
+---
+import { execSync } from 'node:child_process';
+import { site } from '../site';
+
+function commit(): string | undefined {
+  const fromCi = process.env.GITHUB_SHA;
+  if (fromCi) return fromCi.slice(0, 7);
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return undefined;
+  }
+}
+
+const sha = commit();
+const built = new Date();
+const builtLabel = built.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+const repo = 'https://github.com/owen-wangg/owen-wangg.github.io';
+---
+
+<footer class="site-footer container">
+  <ul class="links">
+    <li><a href={`mailto:${site.email}`}>Email</a></li>
+    <li><a class="ext" href={site.github} target="_blank" rel="noopener noreferrer">GitHub<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+    <li><a class="ext" href={site.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+    <li><a href={site.resume} target="_blank" rel="noopener noreferrer">Resume (PDF)<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+  </ul>
+  <p class="meta">
+    Built with Astro and TypeScript. Last deployed <time datetime={built.toISOString()}>{builtLabel}</time>{
+      sha && (
+        <>
+          {' '}from <a href={`${repo}/commit/${sha}`} target="_blank" rel="noopener noreferrer"><code>{sha}</code><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </>
+      )
+    }.
+    <span class="palette-hint" data-palette-hint hidden> Press <kbd><span data-mod>Ctrl</span> K</kbd> to jump anywhere.</span>
+  </p>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--s-9);
+    padding-block: var(--s-6) var(--s-7);
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: var(--s-3);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--step--1);
+  }
+  .meta code { font-size: 1em; }
+  .palette-hint[hidden] { display: none; }
+  @media (hover: none) {
+    .palette-hint { display: none !important; }
+  }
+</style>

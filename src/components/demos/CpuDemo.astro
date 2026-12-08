@@ -1,0 +1,219 @@
+---
+import DemoFrame from './DemoFrame.astro';
+import { PROGRAM } from '../../lib/demos/cpu';
+
+const bin16 = (n: number) => n.toString(2).padStart(16, '0').replace(/(\d{3})(\d{2})(\d{3})(\d{3})(\d{5})/, '$1 $2 $3 $4 $5');
+---
+
+<DemoFrame id="cpu" title="Step through the CPU">
+  <Fragment slot="intro">
+    <p>
+      This is a cycle-by-cycle model of the CPU running the program in <code>data.txt</code>. It reads the switches, shifts
+      the value left by one, and writes it to the LEDs. Each press of Clock is one press of KEY0 on the board.
+    </p>
+  </Fragment>
+
+  <div class="board">
+    <fieldset class="io">
+      <legend class="demo-note">Switches SW[7:0]</legend>
+      <div class="sw" data-ref="switches"></div>
+    </fieldset>
+    <div class="io" aria-live="polite">
+      <p class="demo-note" id="cpu-led-label">LEDs LEDR[7:0]</p>
+      <div class="leds" data-ref="leds" role="img" aria-label="LEDs"></div>
+    </div>
+  </div>
+
+  <div class="demo-controls">
+    <button type="button" class="btn btn--primary" data-ref="clock">Clock (KEY0)</button>
+    <button type="button" class="btn" data-ref="step">Next instruction</button>
+    <button type="button" class="btn" data-ref="run">Run to HALT</button>
+    <button type="button" class="btn" data-ref="reset">Reset (KEY1)</button>
+  </div>
+
+  <div class="cpu-grid">
+    <ol class="listing demo-mono" data-ref="listing" aria-label="Program in memory">
+      {
+        PROGRAM.map((p, i) => (
+          <li data-addr={i}>
+            <span class="addr">@{i.toString(16).padStart(2, '0')}</span>
+            <span class="bits">{bin16(p.word)}</span>
+            <span class="asm">{p.asm}</span>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="state-panel">
+      <p class="state demo-mono"><strong data-ref="state">RST</strong> <span data-ref="cycles"></span></p>
+      <p class="demo-readout" data-ref="rtl"></p>
+      <dl class="regs demo-mono" data-ref="regs"></dl>
+    </div>
+  </div>
+  <p class="demo-note">
+    Highlighted values changed on the last step. The program reads the switches once, in the third instruction, so after
+    changing them press Reset and run it again. Reset only restarts the controller: on the board, the registers and LEDs
+    keep their values until the program overwrites them.
+  </p>
+</DemoFrame>
+
+<style>
+  .board { display: flex; flex-wrap: wrap; gap: var(--s-4); }
+  .io { margin: 0; padding: 0; border: 0; display: grid; gap: var(--s-1); }
+  .io legend { padding: 0; margin-bottom: var(--s-1); }
+  .sw, .leds { display: flex; gap: 0.35rem; }
+  .sw :global(label) {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .sw :global(input) {
+    appearance: none;
+    width: 1.4rem;
+    height: 2.2rem;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: linear-gradient(var(--surface) 50%, var(--muted) 50%);
+    cursor: pointer;
+  }
+  .sw :global(input:checked) { background: linear-gradient(var(--accent) 50%, var(--surface) 50%); }
+  .sw :global(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .leds :global(span) {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    margin-top: 0.4rem;
+  }
+  .leds :global(span.on) { background: var(--accent); border-color: var(--accent); }
+
+  .cpu-grid {
+    display: grid;
+    gap: var(--s-4);
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    align-items: start;
+  }
+  .listing {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.78rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow-x: auto;
+  }
+  .listing li {
+    display: grid;
+    grid-template-columns: 2.4rem auto 1fr;
+    gap: var(--s-2);
+    padding: 3px var(--s-2);
+    white-space: nowrap;
+  }
+  .listing .addr, .listing .bits { color: var(--muted); }
+  @media (max-width: 30rem) {
+    .listing li { grid-template-columns: 2.4rem 1fr; }
+    .listing .bits { display: none; }
+  }
+  .listing li:global(.is-current) { background: var(--accent-soft); }
+  .listing li:global(.is-current) .asm { font-weight: 600; }
+  .listing li:global(.is-current) :is(.addr, .bits) { color: var(--text); }
+  .state { margin: 0; font-size: var(--step-0); }
+  .state [data-ref='cycles'] { color: var(--muted); font-size: var(--step--1); }
+  .state-panel { display: grid; gap: var(--s-2); }
+  .regs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+    gap: 2px var(--s-3);
+    margin: 0;
+    font-size: 0.78rem;
+  }
+  .regs :global(div) { display: flex; justify-content: space-between; gap: var(--s-1); }
+  .regs :global(dt) { color: var(--muted); }
+  .regs :global(dd) { margin: 0; }
+  .regs :global(.is-changed dd) { color: var(--accent); font-weight: 600; }
+</style>
+
+<script>
+  import { Cpu, STATE_TEXT } from '../../lib/demos/cpu';
+  import { el, hex, mountDemo, ref } from '../../lib/demos/dom';
+
+  mountDemo('cpu', (root) => {
+    const cpu = new Cpu();
+    cpu.SW = 0b00000101;
+    const swBox = ref(root, 'switches');
+    const leds = ref(root, 'leds');
+    const regs = ref<HTMLDListElement>(root, 'regs');
+    const listing = ref<HTMLOListElement>(root, 'listing');
+    const buttons = {
+      clock: ref<HTMLButtonElement>(root, 'clock'),
+      step: ref<HTMLButtonElement>(root, 'step'),
+      run: ref<HTMLButtonElement>(root, 'run'),
+    };
+
+    const swInputs: HTMLInputElement[] = [];
+    const ledEls: HTMLSpanElement[] = [];
+    for (let bit = 7; bit >= 0; bit--) {
+      const label = el('label');
+      const input = el('input');
+      input.type = 'checkbox';
+      input.checked = ((cpu.SW >> bit) & 1) === 1;
+      input.setAttribute('aria-label', `SW${bit}`);
+      input.addEventListener('change', () => {
+        cpu.SW = input.checked ? cpu.SW | (1 << bit) : cpu.SW & ~(1 << bit);
+        render();
+      });
+      label.append(input, el('span', '', String(bit)));
+      swBox.append(label);
+      swInputs.push(input);
+      const led = el('span');
+      ledEls.push(led);
+      leds.append(led);
+    }
+
+    function reg(name: string, value: string, key = name) {
+      const d = el('div', cpu.changed.has(key) ? 'is-changed' : '');
+      d.append(el('dt', '', name), el('dd', '', value));
+      return d;
+    }
+
+    function render() {
+      const f = cpu.fields();
+      ref(root, 'state').textContent = cpu.state;
+      ref(root, 'cycles').textContent = `· ${cpu.cycles} clock${cpu.cycles === 1 ? '' : 's'}`;
+      ref(root, 'rtl').textContent = STATE_TEXT[cpu.state];
+      regs.replaceChildren(
+        reg('PC', hex(cpu.PC, 3)),
+        reg('IR', hex(cpu.IR, 4)),
+        reg('DA', hex(cpu.DA, 3)),
+        reg('A', hex(cpu.A, 4)),
+        reg('B', hex(cpu.B, 4)),
+        reg('C', hex(cpu.C, 4)),
+        ...Array.from(cpu.R, (v, i) => reg(`R${i}`, hex(v, 4))),
+        reg('ZNV', `${+cpu.Z}${+cpu.N}${+cpu.V}`, 'S'),
+        reg('op', `${f.opcode.toString(2).padStart(3, '0')} ${f.op.toString(2).padStart(2, '0')}`, 'IR'),
+      );
+      const cur = cpu.current;
+      listing.querySelectorAll<HTMLLIElement>('li').forEach((li) => {
+        const on = Number(li.dataset.addr) === cur;
+        li.classList.toggle('is-current', on);
+        if (on) li.setAttribute('aria-current', 'true');
+        else li.removeAttribute('aria-current');
+      });
+      ledEls.forEach((led, i) => led.classList.toggle('on', ((cpu.LED >> (7 - i)) & 1) === 1));
+      leds.setAttribute('aria-label', `LEDs show ${cpu.LED.toString(2).padStart(8, '0')} (${cpu.LED})`);
+      for (const b of Object.values(buttons)) b.disabled = cpu.halted;
+    }
+
+    buttons.clock.addEventListener('click', () => (cpu.clock(), render()));
+    buttons.step.addEventListener('click', () => (cpu.step(), render()));
+    buttons.run.addEventListener('click', () => (cpu.run(), render()));
+    ref(root, 'reset').addEventListener('click', () => (cpu.reset(), render()));
+    render();
+  });
+</script>

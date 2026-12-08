@@ -1,0 +1,73 @@
+---
+/** Sign-reaction state machine: YOLOv8 detections switch behaviours; LIDAR TTC overrides with braking. */
+const behaviours = ['Stop', 'Yield', 'Keep right', 'No through: 3-point turn', 'Finish'];
+const cx = 320;
+const cy = 150;
+const nodes = behaviours.map((label, i) => ({ label, x: 500, y: 34 + i * 52 }));
+---
+
+<svg class="diagram f1" viewBox="0 0 720 300" role="img" aria-labelledby="f1-title f1-desc">
+  <title id="f1-title">Sign-reaction state machine</title>
+  <desc id="f1-desc">
+    Camera frames go to a YOLOv8 sign detector. Detections drive a state machine that switches the car from wall following into one of five behaviours: stop, yield, keep right, a 3-point turn at no-through signs, or finish.
+    Separately, LIDAR time-to-collision triggers emergency braking.
+  </desc>
+
+  <defs>
+    <marker id="f1-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead" />
+    </marker>
+    <marker id="f1-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead-accent" />
+    </marker>
+  </defs>
+
+  <!-- Inputs -->
+  <g>
+    <rect class="node input" x="16" y="82" width="180" height="44" rx="4" />
+    <text class="small" x="30" y="101">RealSense camera</text>
+    <text class="small muted" x="30" y="117">→ YOLOv8 signs</text>
+
+    <rect class="node input" x="16" y="196" width="180" height="44" rx="4" />
+    <text class="small" x="30" y="215">Hokuyo 2D LIDAR</text>
+    <text class="small muted" x="30" y="231">→ time-to-collision</text>
+  </g>
+
+  <path class="edge" d={`M196 104 L${cx - 92} ${cy - 10}`} marker-end="url(#f1-arrow)" />
+  <path class="edge accent" d="M196 218 C 250 262, 370 280, 470 272" marker-end="url(#f1-arrow-accent)" />
+  <text class="small accent-text" x="262" y="294">emergency brake overrides everything</text>
+
+  <!-- Core state -->
+  <rect class="node core" x={cx - 92} y={cy - 30} width="184" height="60" rx="6" />
+  <text class="label" x={cx} y={cy - 4} text-anchor="middle">Wall following</text>
+  <text class="small muted" x={cx} y={cy + 15} text-anchor="middle">default driving</text>
+
+  <!-- Behaviours -->
+  {
+    nodes.map((n, i) => (
+      <g class="beh" style={`--i:${i}`}>
+        <path class="edge" d={`M${cx + 92} ${cy} C ${cx + 140} ${cy}, ${n.x - 70} ${n.y}, ${n.x - 6} ${n.y}`} marker-end="url(#f1-arrow)" />
+        <rect class="node beh-box" x={n.x} y={n.y - 17} width={i === 3 ? 204 : 132} height="34" rx="17" />
+        <text class="small" x={n.x + 16} y={n.y + 5}>{n.label}</text>
+      </g>
+    ))
+  }
+  <text class="small muted" x="392" y="20">on detection</text>
+</svg>
+
+<style>
+  .node { fill: var(--surface); stroke: var(--muted); stroke-width: 1.25; }
+  .node.core { stroke: var(--text); stroke-width: 1.5; }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+  .edge.accent { stroke: var(--accent); stroke-width: 1.75; stroke-dasharray: 5 4; }
+  .arrowhead { fill: var(--muted); }
+  .arrowhead-accent { fill: var(--accent); }
+  .accent-text { fill: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .beh .beh-box { animation: beh-cycle 7.5s var(--ease-out) infinite; animation-delay: calc(var(--i) * 1.5s); }
+    @keyframes beh-cycle {
+      0%, 18%, 100% { stroke: var(--muted); }
+      4%, 14% { stroke: var(--accent); fill: var(--accent-soft); }
+    }
+  }
+</style>

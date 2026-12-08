@@ -1,0 +1,235 @@
+---
+import DemoFrame from './DemoFrame.astro';
+---
+
+<DemoFrame id="shell" title="Try the job control">
+  <Fragment slot="intro">
+    <p>
+      This is a model of my shell in your browser, with the same job table, command parsing and messages. Only
+      <code>sleep</code> is installed, so anything else fails the way a missing program does. Start a few jobs, then
+      suspend, resume and kill them. Try <code>sleep 20 &amp; sleep 5</code>, then press Ctrl+Z, then <code>bg %2</code>.
+    </p>
+  </Fragment>
+
+  <div class="term" data-ref="term">
+    <ol class="term__out" data-ref="out" aria-label="Shell output" aria-live="polite"></ol>
+    <form class="term__line" data-ref="form">
+      <label class="term__prompt" for="shell-input">crash&gt;</label>
+      <input
+        id="shell-input"
+        class="term__input"
+        data-ref="input"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="send"
+      />
+    </form>
+  </div>
+
+  <div class="demo-controls" aria-label="Keyboard signals">
+    <button type="button" class="btn" data-key="SIGINT" title="Interrupt the foreground job">Ctrl+C</button>
+    <button type="button" class="btn" data-key="SIGTSTP" title="Suspend the foreground job">Ctrl+Z</button>
+    <button type="button" class="btn" data-key="SIGQUIT" title="Quit the foreground job, or the shell">Ctrl+\</button>
+    <button type="button" class="btn" data-ref="eof" title="End of input">Ctrl+D</button>
+    <button type="button" class="btn" data-ref="restart" hidden>Start a new shell</button>
+  </div>
+
+  <div class="panels">
+    <section>
+      <h3 class="demo-note">Job table</h3>
+      <table class="jobs demo-mono">
+        <thead><tr><th scope="col">Job</th><th scope="col">PID</th><th scope="col">State</th><th scope="col">Left</th><th scope="col">Name</th></tr></thead>
+        <tbody data-ref="jobs"></tbody>
+      </table>
+      <p class="demo-note" data-ref="nojobs">No jobs.</p>
+    </section>
+    <section>
+      <h3 class="demo-note">What the shell did</h3>
+      <ol class="demo-log" tabindex="0" data-ref="sys" aria-label="System calls and signals"></ol>
+    </section>
+  </div>
+
+  <p class="demo-note">
+    Commands: <code>sleep N</code>, <code>jobs</code>, <code>fg %job</code> or <code>fg pid</code>,
+    <code>bg %job …</code>, <code>nuke</code> (kill every job) or <code>nuke %job …</code>, <code>quit</code>. End a
+    command with <code>&amp;</code> to run it in the background, or chain commands with <code>;</code>.
+  </p>
+</DemoFrame>
+
+<style>
+  .term {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+  .term__out {
+    margin: 0;
+    padding: var(--s-3) var(--s-3) 0;
+    list-style: none;
+    height: 13rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .term__out :global(.err) { color: var(--accent); }
+  .term__out :global(.sys) { color: var(--muted); font-style: italic; }
+  .term__line {
+    display: flex;
+    align-items: center;
+    gap: 1ch;
+    padding: var(--s-1) var(--s-3) var(--s-3);
+  }
+  .term__line.is-busy .term__prompt { visibility: hidden; }
+  .term__input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    padding: var(--s-1) 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+  .term__input:focus { outline: none; }
+  .term:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .panels {
+    display: grid;
+    gap: var(--s-4);
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .panels h3 { margin: 0 0 var(--s-1); font-weight: 600; }
+  .jobs { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+  .jobs th { text-align: left; font-weight: 600; color: var(--muted); }
+  .jobs th,
+  .jobs :global(td) { padding: 2px var(--s-2) 2px 0; border-bottom: 1px solid var(--line); }
+  .jobs :global(tr.is-fg td) { color: var(--accent); }
+  .jobs:has(tbody:empty) { display: none; }
+</style>
+
+<script>
+  import { CrashShell, type Line } from '../../lib/demos/shell';
+  import { el, mountDemo, ref } from '../../lib/demos/dom';
+
+  type Sig = 'SIGINT' | 'SIGTSTP' | 'SIGQUIT';
+
+  mountDemo('shell', (root) => {
+    const out = ref<HTMLOListElement>(root, 'out');
+    const form = ref<HTMLFormElement>(root, 'form');
+    const input = ref<HTMLInputElement>(root, 'input');
+    const jobsBody = ref<HTMLTableSectionElement>(root, 'jobs');
+    const noJobs = ref(root, 'nojobs');
+    const sys = ref<HTMLOListElement>(root, 'sys');
+    const restart = ref<HTMLButtonElement>(root, 'restart');
+    const history: string[] = [];
+    let hIdx = 0;
+    let shell: CrashShell;
+
+    function print(line: Line) {
+      out.append(el('li', line.kind, line.text));
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function renderJobs() {
+      const now = Date.now();
+      jobsBody.replaceChildren(
+        ...shell.jobs.map((j) => {
+          const tr = el('tr');
+          if (shell.foreground === j.pid) tr.classList.add('is-fg');
+          const state = shell.foreground === j.pid ? 'foreground' : j.running ? 'running' : 'suspended';
+          // sleep's timer keeps its absolute expiry, so it counts down even while suspended
+          const left = j.failed ? '–' : `${Math.max(0, (j.deadline - now) / 1000).toFixed(1)} s`;
+          for (const v of [`%${j.id}`, String(j.pid), state, left, j.name]) tr.append(el('td', '', v));
+          return tr;
+        }),
+      );
+      noJobs.hidden = shell.jobs.length > 0;
+    }
+
+    function changed() {
+      const busy = shell.foreground !== null;
+      form.classList.toggle('is-busy', busy);
+      input.readOnly = busy || shell.exited;
+      input.placeholder = shell.exited ? '' : busy ? 'job running: try Ctrl+Z or Ctrl+C' : '';
+      restart.hidden = !shell.exited;
+      renderJobs();
+    }
+
+    function start() {
+      shell?.dispose();
+      out.replaceChildren();
+      sys.replaceChildren();
+      shell = new CrashShell({
+        print,
+        signal: (text) => sys.prepend(el('li', '', text)),
+        changed,
+      });
+      changed();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (input.readOnly) return;
+      const line = input.value;
+      input.value = '';
+      if (line.trim()) history.push(line);
+      hIdx = history.length;
+      shell.submit(line);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && !e.altKey && !e.metaKey) {
+        const k = e.key.toLowerCase();
+        const copying = k === 'c' && input.selectionStart !== input.selectionEnd; // let Ctrl+C copy a selection
+        const sig: Sig | null = copying ? null : k === 'c' ? 'SIGINT' : k === 'z' ? 'SIGTSTP' : k === '\\' ? 'SIGQUIT' : null;
+        if (sig) {
+          e.preventDefault();
+          if (sig === 'SIGINT' && shell.foreground === null && input.value) {
+            // like a terminal: Ctrl+C at the prompt discards the line
+            print({ text: `crash> ${input.value}^C`, kind: 'cmd' });
+            input.value = '';
+          }
+          shell.key(sig);
+        } else if (k === 'd' && !input.value) {
+          e.preventDefault();
+          shell.eof();
+        }
+      } else if (e.key === 'ArrowUp' && history.length && !input.readOnly) {
+        e.preventDefault();
+        hIdx = Math.max(0, hIdx - 1);
+        input.value = history[hIdx];
+      } else if (e.key === 'ArrowDown' && !input.readOnly) {
+        e.preventDefault();
+        hIdx = Math.min(history.length, hIdx + 1);
+        input.value = history[hIdx] ?? '';
+      }
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) =>
+      b.addEventListener('click', () => {
+        shell.key(b.dataset.key as Sig);
+        input.focus({ preventScroll: true });
+      }),
+    );
+    ref(root, 'eof').addEventListener('click', () => {
+      shell.eof();
+      input.focus({ preventScroll: true });
+    });
+    restart.addEventListener('click', () => {
+      start();
+      input.focus();
+    });
+    ref(root, 'term').addEventListener('click', (e) => {
+      if (!window.getSelection()?.toString() && e.target !== input) input.focus({ preventScroll: true });
+    });
+
+    start();
+    // the "Left" column counts down while any job runs
+    const loop = () => {
+      if (shell.jobs.some((j) => j.running && !j.failed)) renderJobs();
+      window.setTimeout(loop, 200);
+    };
+    loop();
+  });
+</script>

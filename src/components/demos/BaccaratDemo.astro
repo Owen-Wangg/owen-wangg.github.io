@@ -1,0 +1,284 @@
+---
+import DemoFrame from './DemoFrame.astro';
+import { CARD_NAMES, SEGMENT_POINTS, STATES } from '../../lib/demos/baccarat';
+
+// Board order, left to right: HEX5 HEX4 HEX3 (dealer 3, 2, 1) then HEX2 HEX1 HEX0 (player 3, 2, 1).
+const hands = [
+  { hand: 'dealer', label: 'Dealer', hexes: [5, 4, 3] },
+  { hand: 'player', label: 'Player', hexes: [2, 1, 0] },
+] as const;
+const ordinal = ['1st', '2nd', '3rd'];
+---
+
+<DemoFrame id="baccarat" title="Deal a hand on the board">
+  <Fragment slot="intro">
+    <p>
+      This is a press-by-press model of the design, with the state machine, card registers, scoring and seven-segment
+      patterns taken from the SystemVerilog. Each press of Clock is one press of KEY0 on the board. Pick the next card to
+      set up a third-card case on purpose, or leave it random.
+    </p>
+  </Fragment>
+
+  <div class="table">
+    {
+      hands.map(({ hand, label, hexes }) => (
+        <div class="hand">
+          <p class="demo-note">
+            {label} <span class="hexrange">HEX{hexes[0]}–HEX{hexes[2]}</span>
+          </p>
+          <div class="digits">
+            {hexes.map((h, i) => (
+              <figure class="digit">
+                <svg viewBox="0 0 60 100" role="img" aria-label={`${label} ${ordinal[2 - i]} card: none`} data-hex={h}>
+                  {SEGMENT_POINTS.map((pts) => (
+                    <polygon points={pts} />
+                  ))}
+                </svg>
+                <figcaption>{ordinal[2 - i]}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <p class="hand-score demo-mono">
+            score <strong data-ref={`${hand}-score`}>0</strong>
+          </p>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="ledr-wrap">
+    <div class="ledr" data-ref="ledr" role="img" aria-label="LEDR all off">
+      {
+        Array.from({ length: 10 }, (_, i) => (
+          <span class="led">
+            <i data-led={9 - i} />
+            <small>{9 - i}</small>
+          </span>
+        ))
+      }
+    </div>
+    <p class="demo-note ledr-key">LEDR9 dealer wins · LEDR8 player wins (both: tie) · LEDR7–4 dealer score · LEDR3–0 player score</p>
+  </div>
+
+  <p class="result" data-ref="result" aria-live="polite" aria-atomic="true">Press Clock to start the deal.</p>
+
+  <div class="demo-controls">
+    <button type="button" class="btn btn--primary" data-ref="clock">Clock (KEY0)</button>
+    <button type="button" class="btn" data-ref="run">Deal to the end</button>
+    <button type="button" class="btn" data-ref="reset">Reset (KEY3)</button>
+    <label class="demo-field">
+      <span data-ref="next-label">Next card</span>
+      <select data-ref="next">
+        <option value="0">Random</option>
+        {CARD_NAMES.slice(1).map((n, i) => <option value={i + 1}>{n}</option>)}
+      </select>
+    </label>
+  </div>
+
+  <div class="fsm">
+    <ol class="states demo-mono" data-ref="states" aria-label="State machine states">
+      {STATES.map((s) => <li data-state={s}>{s}</li>)}
+    </ol>
+    <p class="demo-readout" data-ref="state-text"></p>
+  </div>
+
+  <ol class="demo-log" tabindex="0" data-ref="log" aria-label="Press history, newest first"></ol>
+
+  <p class="demo-note">
+    On the board the next card is whatever a 1–13 counter running at 50 MHz holds when you press KEY0, so your timing is
+    the shuffle. Here a random number stands in for it, and the deck never runs out. A card appears one press after its
+    dealing state, because its register loads on the edge that leaves that state. Reset is synchronous too: on the board
+    you hold KEY3 and press KEY0.
+  </p>
+</DemoFrame>
+
+<style>
+  .table {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-4) var(--s-5);
+  }
+  .hand { display: grid; gap: var(--s-1); }
+  .hand .demo-note { margin: 0; }
+  .hexrange { font-family: var(--font-mono); font-size: 0.72rem; }
+  .digits {
+    display: flex;
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: light-dark(oklch(0.24 0.012 85), oklch(0.13 0.006 85));
+  }
+  .digit { margin: 0; display: grid; justify-items: center; gap: 2px; }
+  .digit svg { width: clamp(1.9rem, 7vw, 2.6rem); height: auto; transform: skewX(-6deg); }
+  .digit polygon { fill: oklch(0.5 0.02 85 / 0.22); transition: fill 120ms var(--ease-out); }
+  .digit polygon:global(.on) { fill: oklch(0.72 0.19 33); }
+  .digit figcaption { font-family: var(--font-mono); font-size: 0.68rem; color: oklch(0.8 0.01 85); }
+  .hand-score { margin: 0; color: var(--muted); }
+  .hand-score strong { color: var(--text); }
+
+  .ledr-wrap { display: grid; gap: var(--s-1); }
+  .ledr { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .led { display: grid; justify-items: center; gap: 2px; }
+  .led i {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .led:nth-child(2) i, .led:nth-child(1) i { border-radius: 3px; }
+  .led i:global(.on) { background: var(--accent); border-color: var(--accent); }
+  .led small { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); }
+  .led:nth-child(2) { margin-right: var(--s-2); }
+  .led:nth-child(6) { margin-right: var(--s-2); }
+  .ledr-key { margin: 0; }
+
+  .result { margin: 0; font-weight: 600; min-height: 1.5em; }
+
+  .fsm { display: grid; gap: var(--s-2); }
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.75rem;
+  }
+  .states li {
+    padding: 2px var(--s-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--muted);
+  }
+  .states li:global(.is-current) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .demo-readout { margin: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .digit polygon { transition: none; }
+  }
+</style>
+
+<script>
+  import { Baccarat, CARD_NAMES, SEG7, STATE_TEXT, type Edge } from '../../lib/demos/baccarat';
+  import { el, mountDemo, prefersReducedMotion, ref } from '../../lib/demos/dom';
+
+  mountDemo('baccarat', (root) => {
+    const game = new Baccarat();
+    const clockBtn = ref<HTMLButtonElement>(root, 'clock');
+    const runBtn = ref<HTMLButtonElement>(root, 'run');
+    const resetBtn = ref<HTMLButtonElement>(root, 'reset');
+    const next = ref<HTMLSelectElement>(root, 'next');
+    const nextLabel = ref(root, 'next-label');
+    const result = ref(root, 'result');
+    const log = ref<HTMLOListElement>(root, 'log');
+    const ledr = ref(root, 'ledr');
+    const ledEls = Array.from(root.querySelectorAll<HTMLElement>('[data-led]'));
+    const digits = new Map<number, SVGSVGElement>();
+    root.querySelectorAll<SVGSVGElement>('svg[data-hex]').forEach((svg) => digits.set(Number(svg.dataset.hex), svg));
+    const ordinal = ['1st', '2nd', '3rd'];
+    let timer: number | undefined;
+
+    const cardName = (c: number) => (c ? CARD_NAMES[c] : 'none');
+    const whose = (hand: string, slot: number) => `${hand === 'player' ? 'Player' : 'Dealer'}’s ${ordinal[slot]} card`;
+
+    function outcome(): string {
+      const p = game.pscore, d = game.dscore;
+      if (p === d) return `Tie, ${p} to ${d}.`;
+      return p > d ? `Player wins, ${p} to ${d}.` : `Dealer wins, ${d} to ${p}.`;
+    }
+
+    function describe(e: Edge): string {
+      const parts = [`${e.from} → ${e.to}`];
+      if (e.loaded) parts.push(`${whose(e.loaded.hand, e.loaded.slot)}: ${cardName(e.loaded.card)}`);
+      if (e.reason) parts.push(e.reason);
+      return parts.join(' · ');
+    }
+
+    function render() {
+      // HEX0-2 show the player's cards 1-3, HEX3-5 the dealer's.
+      const cards = [...game.player, ...game.dealer];
+      cards.forEach((card, hex) => {
+        const svg = digits.get(hex);
+        if (!svg) return;
+        const pattern = SEG7[card];
+        svg.querySelectorAll('polygon').forEach((poly, seg) => poly.classList.toggle('on', ((pattern >> seg) & 1) === 0));
+        const hand = hex < 3 ? 'Player' : 'Dealer';
+        svg.setAttribute('aria-label', `${hand} ${ordinal[hex % 3]} card: ${cardName(card)}`);
+      });
+      ref(root, 'player-score').textContent = String(game.pscore);
+      ref(root, 'dealer-score').textContent = String(game.dscore);
+
+      const bits = game.ledr;
+      ledEls.forEach((led) => led.classList.toggle('on', ((bits >> Number(led.dataset.led)) & 1) === 1));
+      ledr.setAttribute('aria-label', `LEDR9 to LEDR0: ${bits.toString(2).padStart(10, '0')}`);
+
+      root.querySelectorAll<HTMLLIElement>('[data-state]').forEach((li) => {
+        const on = li.dataset.state === game.state;
+        li.classList.toggle('is-current', on);
+        if (on) li.setAttribute('aria-current', 'step');
+        else li.removeAttribute('aria-current');
+      });
+      ref(root, 'state-text').textContent = STATE_TEXT[game.state];
+
+      const pending = game.pendingLoad;
+      next.disabled = !pending || timer !== undefined;
+      nextLabel.textContent = pending ? `Next card (${whose(pending.hand, pending.slot).toLowerCase()})` : 'Next card';
+      const running = timer !== undefined;
+      clockBtn.disabled = game.done || running;
+      runBtn.disabled = game.done || running;
+    }
+
+    function press(): Edge {
+      const chosen = Number(next.value);
+      const card = game.pendingLoad && chosen ? chosen : 1 + Math.floor(Math.random() * 13);
+      const e = game.clock(card);
+      if (e.loaded) next.value = '0';
+      log.prepend(el('li', '', `${game.presses}. ${describe(e)}`));
+      if (game.state === 'NATURAL' || game.done) result.textContent = outcome();
+      else result.textContent = e.reason ?? (e.loaded ? `${whose(e.loaded.hand, e.loaded.slot)}: ${cardName(e.loaded.card)}.` : `Now in ${e.to}.`);
+      return e;
+    }
+
+    function stop() {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+    }
+
+    clockBtn.addEventListener('click', () => {
+      press();
+      render();
+    });
+
+    runBtn.addEventListener('click', () => {
+      if (prefersReducedMotion()) {
+        while (!game.done) press();
+        render();
+        return;
+      }
+      const tick = () => {
+        press();
+        timer = game.done ? undefined : window.setTimeout(tick, 320);
+        render();
+      };
+      timer = -1; // mark as running before the first tick
+      tick();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      stop();
+      game.reset();
+      log.replaceChildren();
+      result.textContent = 'Press Clock to start the deal.';
+      render();
+    });
+
+    render();
+  });
+</script>

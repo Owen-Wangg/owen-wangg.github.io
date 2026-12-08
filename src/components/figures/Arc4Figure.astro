@@ -1,0 +1,65 @@
+---
+/** 24 cores, each with its own M10K block, and the measured 17.5x speedup. */
+const cols = 6;
+const rows = 4;
+const cores = Array.from({ length: cols * rows }, (_, i) => ({
+  x: 24 + (i % cols) * 54,
+  y: 52 + Math.floor(i / cols) * 46,
+  i,
+}));
+const fullBar = 300;
+const fastBar = Math.round(fullBar / 17.5); // ~35 s vs ~2.0 s
+---
+
+<svg class="diagram arc4" viewBox="0 0 720 300" role="img" aria-labelledby="arc4-title arc4-desc">
+  <title id="arc4-title">Parallel ARC4 engine diagram</title>
+  <desc id="arc4-desc">
+    A grid of 24 decryption cores, each paired with its own M10K memory block so there is no shared bus. A bar chart
+    shows time to find the demo key on the board: about 35 seconds with 2 cores and about 2 seconds with 24, roughly
+    17.5 times faster.
+  </desc>
+
+  <text class="label" x="24" y="30">24 cores, each with its own M10K</text>
+  {
+    cores.map((c) => (
+      <g class="core" style={`--i:${c.i}`}>
+        <rect class="core-box" x={c.x} y={c.y} width="34" height="32" rx="3" />
+        <rect class="mem" x={c.x + 37} y={c.y} width="9" height="32" rx="1.5" />
+      </g>
+    ))
+  }
+  <g class="legend">
+    <rect class="core-box" x="24" y="250" width="14" height="14" rx="2" />
+    <text class="small" x="44" y="261">core (KSA + PRGA)</text>
+    <rect class="mem" x="200" y="250" width="7" height="14" rx="1" />
+    <text class="small" x="214" y="261">M10K block</text>
+  </g>
+
+  <g transform="translate(390 0)">
+    <text class="label" x="0" y="30">Time to find the demo key</text>
+    <text class="small" x="0" y="82">2 cores · ~35 s</text>
+    <rect class="bar-slow" x="0" y="90" width={fullBar} height="22" rx="3" />
+    <text class="small" x="0" y="150">24 cores · ~2 s</text>
+    <rect class="bar-fast" x="0" y="158" width={fastBar} height="22" rx="3" />
+    <text class="big" x={fastBar + 14} y="178">17.5× faster</text>
+    <text class="small muted" x="0" y="222">No shared bus, so no contention.</text>
+    <text class="small muted" x="0" y="242">Early exit on non-ASCII keys.</text>
+  </g>
+</svg>
+
+<style>
+  .core-box { fill: var(--surface); stroke: var(--muted); stroke-width: 1.25; }
+  .mem { fill: var(--muted); opacity: 0.55; }
+  .bar-slow { fill: var(--line); }
+  .bar-fast { fill: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .core .core-box {
+      animation: core-search 4.8s var(--ease-out) infinite;
+      animation-delay: calc(var(--i) * 0.2s);
+    }
+    @keyframes core-search {
+      0%, 12%, 100% { fill: var(--surface); stroke: var(--muted); }
+      5% { fill: var(--accent-soft); stroke: var(--accent); }
+    }
+  }
+</style>

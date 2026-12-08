@@ -1,0 +1,24 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import AllocatorDemo from './AllocatorDemo.astro';
+import Arc4Demo from './Arc4Demo.astro';
+import ShellDemo from './ShellDemo.astro';
+import AgentVaultDemo from './AgentVaultDemo.astro';
+import CpuDemo from './CpuDemo.astro';
+import CircleDemo from './CircleDemo.astro';
+import BaccaratDemo from './BaccaratDemo.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { demo } = Astro.props.project.data;
+---
+
+{demo === 'allocator' && <AllocatorDemo />}
+{demo === 'arc4' && <Arc4Demo />}
+{demo === 'shell' && <ShellDemo />}
+{demo === 'agentvault' && <AgentVaultDemo />}
+{demo === 'cpu' && <CpuDemo />}
+{demo === 'circle' && <CircleDemo />}
+{demo === 'baccarat' && <BaccaratDemo />}

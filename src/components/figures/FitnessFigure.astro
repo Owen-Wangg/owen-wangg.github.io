@@ -1,0 +1,78 @@
+---
+/** Per-user isolation with Postgres row-level security, plus atomic multi-table saves. */
+const rows = [
+  { owner: 'you', label: 'Bench 185 lb' },
+  { owner: 'other', label: 'Squat 5×5' },
+  { owner: 'you', label: 'Deadlift 315 lb' },
+  { owner: 'other', label: 'OHP 3×8' },
+  { owner: 'you', label: 'Bench 190 lb' },
+];
+---
+
+<svg class="diagram fit" viewBox="0 0 720 300" role="img" aria-labelledby="fit-title fit-desc">
+  <title id="fit-title">Fitness Tracker data isolation diagram</title>
+  <desc id="fit-desc">
+    A signed-in user's request passes through a Postgres row-level security policy, which only returns rows the user
+    owns; other users' rows are blocked. Saving an exercise writes the exercise and its sets in one Postgres
+    function, so a failure can't leave a half-saved exercise. Example rows are illustrative.
+  </desc>
+
+  <defs>
+    <marker id="fit-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead" />
+    </marker>
+  </defs>
+
+  <!-- Client -->
+  <rect class="node" x="16" y="104" width="170" height="52" rx="4" />
+  <text class="small" x="30" y="126">React client</text>
+  <text class="small muted" x="30" y="143">signed in (Supabase)</text>
+  <path class="edge" d="M186 130 L 214 130" marker-end="url(#fit-arrow)" />
+
+  <!-- RLS gate -->
+  <rect class="gate" x="220" y="40" width="22" height="180" rx="3" />
+  <text class="label" x="231" y="242" text-anchor="middle">RLS</text>
+  <text class="small muted" x="231" y="260" text-anchor="middle">owner = you</text>
+
+  <!-- Table -->
+  <text class="label" x="276" y="30">Postgres: workout_sets</text>
+  {
+    rows.map((r, i) => (
+      <g>
+        <rect class:list={['row', r.owner]} x="276" y={44 + i * 36} width="232" height="28" rx="3" />
+        <text class:list={['small', r.owner === 'other' && 'muted']} x="290" y={63 + i * 36}>
+          {r.owner === 'you' ? r.label : 'other user'}
+        </text>
+        {r.owner === 'other' ? (
+          <text class="small muted" x="494" y={63 + i * 36} text-anchor="end">blocked</text>
+        ) : (
+          <text class="small accent-text" x="494" y={63 + i * 36} text-anchor="end">visible</text>
+        )}
+      </g>
+    ))
+  }
+
+  <!-- Atomic save -->
+  <g transform="translate(528 44)">
+    <rect class="txn" x="0" y="0" width="180" height="176" rx="6" />
+    <text class="label" x="14" y="24">Atomic save</text>
+    <text class="small muted" x="14" y="42">one Postgres function</text>
+    <rect class="node" x="14" y="62" width="152" height="30" rx="3" />
+    <text class="small" x="24" y="82">workout_exercises</text>
+    <rect class="node" x="14" y="104" width="152" height="30" rx="3" />
+    <text class="small" x="24" y="124">workout_sets</text>
+    <text class="small accent-text" x="14" y="166">all or nothing</text>
+  </g>
+  <text class="small muted" x="16" y="292">Example rows are illustrative.</text>
+</svg>
+
+<style>
+  .node { fill: var(--surface); stroke: var(--muted); stroke-width: 1.25; }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+  .arrowhead { fill: var(--muted); }
+  .gate { fill: var(--accent); }
+  .row.you { fill: var(--surface); stroke: var(--accent); stroke-width: 1.25; }
+  .row.other { fill: none; stroke: var(--line); stroke-width: 1.25; stroke-dasharray: 4 4; }
+  .txn { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .accent-text { fill: var(--accent); }
+</style>

@@ -1,0 +1,99 @@
+---
+import { Picture } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import Arc4Figure from './figures/Arc4Figure.astro';
+import F1tenthFigure from './figures/F1tenthFigure.astro';
+import FitnessFigure from './figures/FitnessFigure.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  eager?: boolean;
+  /** On its own page (not inside a link): let keyboard users focus and scroll a wide diagram. */
+  standalone?: boolean;
+}
+
+const { project, eager = false, standalone = false } = Astro.props;
+const { cover, coverAlt, diagram, liveUrl, title } = project.data;
+const host = liveUrl ? new URL(liveUrl).host : undefined;
+---
+
+{
+  cover ? (
+    <figure class="fig shot">
+      <div class="chrome" aria-hidden="true">
+        <span class="url">{host ?? title}</span>
+      </div>
+      <Picture
+        src={cover}
+        alt={coverAlt ?? `Screenshot of ${title}`}
+        formats={['avif', 'webp']}
+        widths={[480, 800, 1200]}
+        sizes="(min-width: 52rem) 48rem, 100vw"
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
+      />
+    </figure>
+  ) : diagram ? (
+    <figure class="fig diagram-wrap" tabindex={standalone ? 0 : undefined}>
+      {diagram === 'arc4' && <Arc4Figure />}
+      {diagram === 'f1tenth' && <F1tenthFigure />}
+      {diagram === 'fitness' && <FitnessFigure />}
+    </figure>
+  ) : null
+}
+
+<style>
+  .fig {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .chrome {
+    display: flex;
+    align-items: center;
+    height: 2rem;
+    padding-inline: var(--s-3);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .url {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .shot :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top left;
+  }
+  .diagram-wrap {
+    padding: var(--s-4);
+    background:
+      radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--bg);
+  }
+  .diagram-wrap :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* Phones: keep diagram text legible and let it scroll sideways. */
+  @media (max-width: 40rem) {
+    .diagram-wrap { overflow-x: auto; padding: var(--s-3); }
+    .diagram-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .diagram-wrap :global(svg) { width: 600px; max-width: none; }
+  }
+  .diagram-wrap :global(text) {
+    font-family: var(--font-mono);
+    fill: var(--text);
+  }
+  .diagram-wrap :global(.label) { font-size: 14px; font-weight: 400; }
+  .diagram-wrap :global(.small) { font-size: 12.5px; }
+  .diagram-wrap :global(.big) { font-size: 18px; font-family: var(--font-sans); font-weight: 600; fill: var(--accent); }
+  .diagram-wrap :global(.muted) { fill: var(--muted); }
+</style>

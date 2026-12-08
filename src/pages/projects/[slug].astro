@@ -1,0 +1,136 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ProjectFigure from '../../components/ProjectFigure.astro';
+import ProjectDemo from '../../components/demos/ProjectDemo.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { project } = Astro.props;
+const { title, role, outcome, metrics, tech, liveUrl, githubUrl, videoUrl, date, ongoing, demo } = project.data;
+const { Content } = await render(project);
+const year = date.getUTCFullYear();
+---
+
+<Base title={title} description={outcome} ogImage={`/og/${project.id}.png`} type="article">
+  <article class="container project">
+    <p class="meta back"><a href="/#projects">← All projects</a></p>
+
+    <header class="intro prose">
+      <h1>{title}</h1>
+      <p class="lede">{outcome}</p>
+    </header>
+
+    <ProjectFigure project={project} eager standalone />
+
+    <aside class="side" aria-label="Project facts">
+    <dl class="facts">
+      <div><dt>Role</dt><dd>{role}</dd></div>
+      <div><dt>When</dt><dd class="num">{ongoing ? `${year} – now` : year}</dd></div>
+      <div><dt>Stack</dt><dd>{tech.join(', ')}</dd></div>
+      {
+        (liveUrl || githubUrl || videoUrl) && (
+          <div>
+            <dt>Links</dt>
+            <dd class="links">
+              {liveUrl && <a class="ext" href={liveUrl} target="_blank" rel="noopener noreferrer">Live demo<span class="visually-hidden"> (opens in a new tab)</span></a>}
+              {videoUrl && <a class="ext" href={videoUrl} target="_blank" rel="noopener noreferrer">Demo video<span class="visually-hidden"> (opens in a new tab)</span></a>}
+              {githubUrl && <a class="ext" href={githubUrl} target="_blank" rel="noopener noreferrer">Source code<span class="visually-hidden"> (opens in a new tab)</span></a>}
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    {
+      metrics.length > 0 && (
+        <ul class="badges" aria-label="Highlights">
+          {metrics.map((m) => <li class="badge">{m}</li>)}
+        </ul>
+      )
+    }
+    </aside>
+
+    <div class="body prose">
+      <Content />
+    </div>
+
+    {
+      demo && (
+        <div class="demo-slot">
+          <ProjectDemo project={project} />
+        </div>
+      )
+    }
+  </article>
+</Base>
+
+<style>
+  .project {
+    padding-top: var(--s-6);
+    display: grid;
+    gap: var(--s-6);
+  }
+  .back a { text-decoration: none; color: var(--muted); }
+  .back a:hover { color: var(--text); }
+  .intro { display: grid; gap: var(--s-4); }
+  h1 {
+    font-size: var(--step-3);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    margin-left: -0.04em;
+  }
+  .lede { font-size: var(--step-1); line-height: 1.45; color: var(--muted); }
+  .side { display: grid; gap: var(--s-5); align-content: start; }
+  @media (min-width: 60rem) {
+    .project {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      column-gap: var(--s-8);
+    }
+    .back, .intro, .project > :global(.fig) { grid-column: 1 / -1; }
+    .body { grid-column: 1; grid-row: 4; }
+    .side { grid-column: 2; grid-row: 4; position: sticky; top: var(--s-6); }
+    .demo-slot { grid-column: 1; grid-row: 5; }
+    .facts div { grid-template-columns: 1fr; gap: var(--s-1); }
+  }
+  .demo-slot { min-width: 0; }
+  .demo-slot :global(.demo) { margin-top: 0; }
+  .facts {
+    margin: 0;
+    max-width: var(--measure);
+    border-top: 1px solid var(--line);
+  }
+  .facts div {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: var(--s-4);
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  dt { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); padding-top: 0.2em; }
+  dd { margin: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .links { display: flex; flex-wrap: wrap; gap: var(--s-4); }
+  .links a { text-decoration-color: var(--accent); }
+
+  .body :global(h2) {
+    font-size: var(--step-1);
+    margin-top: var(--s-7);
+    margin-bottom: var(--s-3);
+  }
+  .body :global(h2:first-child) { margin-top: 0; }
+  .body :global(p + p),
+  .body :global(p + ul),
+  .body :global(ul + p) { margin-top: var(--s-4); }
+  .body :global(ul) { padding-left: 1.1em; display: grid; gap: var(--s-2); margin: 0; }
+  .body :global(li::marker) { color: var(--muted); }
+  .body :global(strong) { font-weight: 600; }
+  .body :global(a) { text-decoration-color: var(--accent); }
+</style>

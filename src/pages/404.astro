@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Not found" description="This page doesn’t exist.">
+  <div class="container nf">
+    <p class="code meta">HTTP 404</p>
+    <h1>This route isn’t in the routing table.</h1>
+    <p class="muted">The page may have moved, or the link has a typo.</p>
+    <p><a class="btn" href="/">Back to the homepage</a></p>
+  </div>
+</Base>
+
+<style>
+  .nf {
+    padding-block: var(--s-9);
+    display: grid;
+    justify-items: center;
+    gap: var(--s-4);
+    text-align: center;
+  }
+  h1 { font-size: var(--step-2); max-width: 22ch; }
+</style>

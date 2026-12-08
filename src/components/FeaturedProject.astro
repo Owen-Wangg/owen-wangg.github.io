@@ -1,0 +1,111 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ProjectFigure from './ProjectFigure.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  index: number;
+}
+
+const { project, index } = Astro.props;
+const { title, role, outcome, metrics, tech, liveUrl, githubUrl, videoUrl, date, ongoing } = project.data;
+const year = date.getUTCFullYear();
+const href = `/projects/${project.id}`;
+const num = String(index + 1).padStart(2, '0');
+---
+
+<article class="featured">
+  <div class="head">
+    <span class="num meta" aria-hidden="true">{num}</span>
+    <h3><a href={href}>{title}</a></h3>
+    <span class="meta year">{ongoing ? `${year}–now` : year}</span>
+  </div>
+  <a class="figure-link" href={href} tabindex="-1" aria-hidden="true">
+    <ProjectFigure project={project} />
+  </a>
+  <div class="body">
+    <p class="outcome">{outcome}</p>
+    <p class="meta role">{role}</p>
+    {
+      metrics.length > 0 && (
+        <ul class="badges" aria-label="Highlights">
+          {metrics.map((m) => <li class="badge">{m}</li>)}
+        </ul>
+      )
+    }
+    <div class="foot">
+      <p class="meta"><span class="visually-hidden">Built with: </span>{tech.join(' · ')}</p>
+      <ul class="links">
+        <li><a href={href}>Case study<span class="visually-hidden">: {title}</span></a></li>
+        {liveUrl && <li><a class="ext" href={liveUrl} target="_blank" rel="noopener noreferrer">Live demo<span class="visually-hidden">: {title} (opens in a new tab)</span></a></li>}
+        {videoUrl && <li><a class="ext" href={videoUrl} target="_blank" rel="noopener noreferrer">Video<span class="visually-hidden">: {title} demo (opens in a new tab)</span></a></li>}
+        {githubUrl && <li><a class="ext" href={githubUrl} target="_blank" rel="noopener noreferrer">Code<span class="visually-hidden">: {title} (opens in a new tab)</span></a></li>}
+      </ul>
+    </div>
+  </div>
+</article>
+
+<style>
+  .featured {
+    display: grid;
+    gap: var(--s-4);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 60rem) {
+    .featured {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      grid-template-areas: 'head head' 'fig body';
+      gap: var(--s-4) var(--s-7);
+    }
+    .featured:nth-child(even) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      grid-template-areas: 'head head' 'body fig';
+    }
+    .head { grid-area: head; }
+    .figure-link { grid-area: fig; align-self: start; }
+    .body { grid-area: body; align-content: start; }
+  }
+  .featured > * { min-width: 0; }
+  .figure-link {
+    display: block;
+    text-decoration: none;
+    border-radius: var(--radius);
+    transition: transform 200ms var(--ease-out);
+  }
+  .figure-link :global(.fig) { transition: border-color 200ms var(--ease-out); }
+  @media (hover: hover) {
+    .featured:has(a:hover) .figure-link { transform: translateY(-2px); }
+    .featured:has(a:hover) .figure-link :global(.fig) { border-color: var(--muted); }
+  }
+  .body { display: grid; gap: var(--s-2); }
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+  .num { color: var(--accent); }
+  h3 { font-size: var(--step-1); margin-right: auto; }
+  h3 a { text-decoration: none; }
+  h3 a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+  .outcome { max-width: var(--measure); color: var(--muted); }
+  .role { color: var(--text); }
+  .badges { margin-top: var(--s-1); }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-1);
+  }
+  .links {
+    display: flex;
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--step--1);
+  }
+  .links a { text-decoration-color: var(--accent); }
+</style>

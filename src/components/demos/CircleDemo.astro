@@ -1,0 +1,170 @@
+---
+import DemoFrame from './DemoFrame.astro';
+---
+
+<DemoFrame id="circle" title="Step through the circle">
+  <Fragment slot="intro">
+    <p>
+      This is a clock-by-clock model of my circle block drawing into the 160 × 120 frame buffer. On each clock it registers
+      one of the eight symmetric points, which is plotted on the next clock. Every ninth clock it updates the offsets
+      and the decision value <code>crit</code> instead. Points that fall off the screen are skipped.
+    </p>
+  </Fragment>
+
+  <div class="demo-controls">
+    <label class="demo-field">Radius <input type="range" min="1" max="100" value="40" data-ref="r" /> <output data-ref="r-out" class="demo-mono">40</output></label>
+    <label class="demo-field">Centre x <input type="range" min="0" max="159" value="80" data-ref="cx" /> <output data-ref="cx-out" class="demo-mono">80</output></label>
+    <label class="demo-field">Centre y <input type="range" min="0" max="119" value="60" data-ref="cy" /> <output data-ref="cy-out" class="demo-mono">60</output></label>
+  </div>
+
+  <div class="demo-controls">
+    <button type="button" class="btn btn--primary" data-ref="play">Play</button>
+    <button type="button" class="btn" data-ref="clock">Clock</button>
+    <button type="button" class="btn" data-ref="iter">Next iteration</button>
+    <button type="button" class="btn" data-ref="finish">Finish</button>
+    <button type="button" class="btn" data-ref="reset">Reset</button>
+  </div>
+
+  <canvas class="fb" data-ref="canvas" width="640" height="480" role="img" aria-label="Frame buffer"></canvas>
+
+  <dl class="demo-stats">
+    <div><dt>offset_x</dt><dd data-ref="ox">0</dd></div>
+    <div><dt>offset_y</dt><dd data-ref="oy">0</dd></div>
+    <div><dt>crit</dt><dd data-ref="crit">0</dd></div>
+    <div><dt>Next clock</dt><dd data-ref="octant">–</dd></div>
+    <div><dt>Clocks</dt><dd data-ref="cycles">0</dd></div>
+    <div><dt>Plotted / skipped</dt><dd data-ref="counts">0 / 0</dd></div>
+  </dl>
+  <p class="demo-readout" role="status" data-ref="status"></p>
+</DemoFrame>
+
+<style>
+  .fb {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    image-rendering: pixelated;
+    background: var(--surface);
+  }
+  .demo-field output { min-width: 3ch; display: inline-block; }
+</style>
+
+<script>
+  import { CircleBlock, HEIGHT, WIDTH } from '../../lib/demos/circle';
+  import { fmtInt, mountDemo, prefersReducedMotion, ref } from '../../lib/demos/dom';
+
+  const SCALE = 4;
+
+  mountDemo('circle', (root) => {
+    const canvas = ref<HTMLCanvasElement>(root, 'canvas');
+    const ctx = canvas.getContext('2d')!;
+    const inputs = { r: ref<HTMLInputElement>(root, 'r'), cx: ref<HTMLInputElement>(root, 'cx'), cy: ref<HTMLInputElement>(root, 'cy') };
+    const play = ref<HTMLButtonElement>(root, 'play');
+    const stepButtons = ['clock', 'iter', 'finish'].map((n) => ref<HTMLButtonElement>(root, n));
+    const status = ref(root, 'status');
+    let block: CircleBlock;
+    let timer = 0;
+
+    // Resolve a colour token (they use light-dark(), which canvas can't parse) through a probe element.
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    root.append(probe);
+    const css = (name: string) => {
+      probe.style.color = `var(${name})`;
+      return getComputedStyle(probe).color;
+    };
+
+    function draw() {
+      const accent = css('--accent');
+      const text = css('--text');
+      const line = css('--line');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // faint grid every 10 pixels
+      ctx.fillStyle = line;
+      for (let x = 0; x <= WIDTH; x += 10) ctx.fillRect(x * SCALE, 0, 1, canvas.height);
+      for (let y = 0; y <= HEIGHT; y += 10) ctx.fillRect(0, y * SCALE, canvas.width, 1);
+      // plotted pixels
+      ctx.fillStyle = text;
+      block.pixels.forEach((v, i) => {
+        if (v) ctx.fillRect((i % WIDTH) * SCALE, Math.floor(i / WIDTH) * SCALE, SCALE, SCALE);
+      });
+      // centre
+      ctx.fillStyle = accent;
+      ctx.fillRect(block.cx * SCALE + 1, block.cy * SCALE + 1, SCALE - 2, SCALE - 2);
+      // the pixel plotted on the last clock
+      const last = block.last;
+      if (last?.drawn) {
+        ctx.fillRect(last.x * SCALE - 2, last.y * SCALE - 2, SCALE + 4, SCALE + 4);
+      }
+    }
+
+    function render() {
+      draw();
+      ref(root, 'ox').textContent = String(block.offsetX);
+      ref(root, 'oy').textContent = String(block.offsetY);
+      ref(root, 'crit').textContent = String(block.crit);
+      ref(root, 'octant').textContent =
+        block.phase !== 'DRAWING' ? '–' : block.octant < 8 ? `octant ${block.octant}` : 'update offsets';
+      ref(root, 'cycles').textContent = fmtInt(block.cycles);
+      ref(root, 'counts').textContent = `${fmtInt(block.plotted)} / ${fmtInt(block.skipped)}`;
+      const last = block.last;
+      status.textContent =
+        block.phase === 'DONE'
+          ? `Done: offset_x < offset_y after ${block.iterations} iterations and ${fmtInt(block.cycles)} clocks.`
+          : last
+            ? last.drawn
+              ? `Plotted (${last.x}, ${last.y}) from octant ${last.octant}.`
+              : `Skipped (${last.x}, ${last.y}) from octant ${last.octant}: off screen.`
+            : block.cycles
+              ? 'Update clock: nothing plotted.'
+              : 'Ready. The first clock registers a point but has nothing to plot yet.';
+      canvas.setAttribute('aria-label', `Frame buffer: circle of radius ${block.radius} at (${block.cx}, ${block.cy}), ${block.plotted} pixels plotted`);
+      const done = block.phase === 'DONE';
+      stepButtons.forEach((b) => (b.disabled = done));
+      play.disabled = done;
+      if (done) stop();
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+      play.textContent = 'Play';
+    }
+
+    function reset() {
+      stop();
+      const r = Number(inputs.r.value);
+      const cx = Number(inputs.cx.value);
+      const cy = Number(inputs.cy.value);
+      ref(root, 'r-out').textContent = String(r);
+      ref(root, 'cx-out').textContent = String(cx);
+      ref(root, 'cy-out').textContent = String(cy);
+      block = new CircleBlock(cx, cy, r);
+      block.start();
+      render();
+    }
+
+    play.addEventListener('click', () => {
+      if (timer) return stop();
+      play.textContent = 'Pause';
+      const perTick = prefersReducedMotion() ? 9 : 1;
+      timer = window.setInterval(() => {
+        for (let i = 0; i < perTick; i++) block.clock();
+        render();
+      }, prefersReducedMotion() ? 250 : 40);
+    });
+    ref(root, 'clock').addEventListener('click', () => (block.clock(), render()));
+    ref(root, 'iter').addEventListener('click', () => (block.iteration(), render()));
+    ref(root, 'finish').addEventListener('click', () => (stop(), block.finish(), render()));
+    ref(root, 'reset').addEventListener('click', reset);
+    for (const input of Object.values(inputs)) input.addEventListener('input', reset);
+    // redraw when the theme changes (the toggle sets data-theme, or the system scheme flips)
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+    new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    reset();
+  });
+</script>

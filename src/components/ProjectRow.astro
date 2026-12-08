@@ -1,0 +1,114 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  compact?: boolean;
+}
+
+const { project, compact = false } = Astro.props;
+const { title, outcome, metrics, tech, liveUrl, githubUrl, videoUrl, date, ongoing } = project.data;
+const year = date.getUTCFullYear();
+const href = `/projects/${project.id}`;
+---
+
+<article class:list={['row', { compact }]}>
+  <div class="head">
+    <h3><a class="stretched" href={href}>{title}</a></h3>
+    <span class="meta year">{ongoing ? `${year}–now` : year}</span>
+  </div>
+  <p class="outcome">{outcome}</p>
+  {
+    !compact && metrics.length > 0 && (
+      <ul class="badges" aria-label="Highlights">
+        {metrics.map((m) => <li class="badge">{m}</li>)}
+      </ul>
+    )
+  }
+  <div class="foot">
+    <p class="meta tech"><span class="visually-hidden">Built with: </span>{tech.join(' · ')}</p>
+    {
+      (liveUrl || githubUrl || videoUrl) && (
+        <ul class="links">
+          {liveUrl && (
+            <li>
+              <a class="ext" href={liveUrl} target="_blank" rel="noopener noreferrer">
+                Live demo<span class="visually-hidden">: {title} (opens in a new tab)</span>
+              </a>
+            </li>
+          )}
+          {videoUrl && (
+            <li>
+              <a class="ext" href={videoUrl} target="_blank" rel="noopener noreferrer">
+                Video<span class="visually-hidden">: {title} demo (opens in a new tab)</span>
+              </a>
+            </li>
+          )}
+          {githubUrl && (
+            <li>
+              <a class="ext" href={githubUrl} target="_blank" rel="noopener noreferrer">
+                Code<span class="visually-hidden">: {title} (opens in a new tab)</span>
+              </a>
+            </li>
+          )}
+        </ul>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .row {
+    position: relative;
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-5) var(--s-4);
+    margin-inline: calc(-1 * var(--s-4));
+    border-radius: var(--radius);
+    transition: background-color 150ms var(--ease-out);
+  }
+  .row + :global(.row) { border-top: 1px solid var(--line); }
+  .row.compact { padding-block: var(--s-4); }
+  @media (hover: hover) {
+    .row:has(.stretched:hover) { background: var(--surface); }
+    .row:has(.stretched:hover) + :global(.row) { border-top-color: transparent; }
+  }
+  .row:has(.stretched:focus-visible) { outline: 2px solid var(--accent); outline-offset: 0; }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+  h3 { font-size: var(--step-0); }
+  .stretched { text-decoration: none; }
+  .stretched:focus-visible { outline: none; }
+  .stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .year { white-space: nowrap; }
+  .outcome { max-width: var(--measure); color: var(--muted); }
+  .compact .outcome { font-size: var(--step--1); }
+  .badges { margin-top: var(--s-1); }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+  }
+  .links {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--step--1);
+  }
+  .links a { text-decoration-color: var(--accent); }
+</style>

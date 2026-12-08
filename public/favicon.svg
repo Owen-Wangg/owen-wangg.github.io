@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    rect { fill: #221f19; } text { fill: #fbfaf7; }
+    @media (prefers-color-scheme: dark) { rect { fill: #e6e4e0; } text { fill: #13110f; } }
+  </style>
+  <rect width="32" height="32" rx="6"/>
+  <text x="16" y="22" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" font-size="15" font-weight="600">ow</text>
+</svg>

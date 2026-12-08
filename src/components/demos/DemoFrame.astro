@@ -1,0 +1,24 @@
+---
+/**
+ * Shell for an interactive project demo. The heading and intro are plain
+ * HTML, so the page reads fine without JavaScript; the interactive part is
+ * hidden until the demo's script calls mountDemo().
+ */
+import '../../styles/demo.css';
+
+interface Props {
+  id: string;
+  title: string;
+}
+
+const { id, title } = Astro.props;
+---
+
+<section id="demo" class="demo" aria-labelledby={`${id}-title`} data-demo={id}>
+  <h2 id={`${id}-title`}>{title}</h2>
+  <div class="demo-intro"><slot name="intro" /></div>
+  <p class="demo-nojs" data-demo-nojs>This interactive demo needs JavaScript.</p>
+  <div class="demo-box" data-demo-root hidden>
+    <slot />
+  </div>
+</section>

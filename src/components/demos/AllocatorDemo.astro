@@ -1,0 +1,314 @@
+---
+import DemoFrame from './DemoFrame.astro';
+---
+
+<DemoFrame id="allocator" title="Try the allocator">
+  <Fragment slot="intro">
+    <p>
+      This is my allocator ported to TypeScript, running on a real 256-byte heap in your browser. Every block is an 8-byte
+      header, the payload, and an 8-byte footer that repeats the header so <code>free</code> can find the block before
+      it.
+    </p>
+  </Fragment>
+
+  <div class="demo-controls">
+    <label class="demo-field">
+      Size
+      <select data-ref="size">
+        <option value="8">8 B</option>
+        <option value="16">16 B</option>
+        <option value="24" selected>24 B</option>
+        <option value="32">32 B</option>
+        <option value="48">48 B</option>
+        <option value="64">64 B</option>
+      </select>
+    </label>
+    <button type="button" class="btn btn--primary" data-ref="malloc">malloc</button>
+    <button type="button" class="btn" data-ref="example">Example: coalescing</button>
+    <button type="button" class="btn" data-ref="reset">Reset heap</button>
+  </div>
+
+  <div class="heap-wrap">
+    <ol class="heap" data-ref="heap" aria-label="Heap blocks, in address order"></ol>
+    <div class="heap-ruler demo-mono" aria-hidden="true"><span>0</span><span data-ref="heap-end">256</span></div>
+    <p class="heap-key demo-note" aria-hidden="true">
+      <span class="key key--hdr"></span> header / footer
+      <span class="key key--used"></span> allocated
+      <span class="key key--free"></span> free
+    </p>
+  </div>
+
+  <ul class="ptrs" data-ref="ptrs" aria-label="Live pointers"></ul>
+
+  <dl class="demo-stats">
+    <div><dt>Free bytes</dt><dd data-ref="free-bytes">0</dd></div>
+    <div><dt>Free blocks</dt><dd data-ref="free-blocks">0</dd></div>
+    <div><dt>Largest free block</dt><dd data-ref="largest">0</dd></div>
+  </dl>
+
+  <ol class="demo-log" tabindex="0" data-ref="log" aria-label="What the allocator did" aria-live="polite"></ol>
+</DemoFrame>
+
+<style>
+  .heap-wrap { display: grid; gap: var(--s-1); }
+  .heap {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    height: 4.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .heap :global(.blk) {
+    display: flex;
+    min-width: 0;
+    border-right: 1px solid var(--line);
+    transition: background-color 150ms var(--ease-out);
+  }
+  .heap :global(.blk:last-child) { border-right: 0; }
+  .heap :global(.blk__tag) {
+    flex: 0 0 auto;
+    background: var(--muted);
+    opacity: 0.35;
+  }
+  .heap :global(.blk__body) {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    padding-inline: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.25;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .heap :global(.blk--used .blk__body) { background: var(--accent-soft); color: var(--text); }
+  .heap :global(.blk--free .blk__body) {
+    color: var(--muted);
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--surface) 6px 12px);
+  }
+  .heap :global(.blk--changed) { box-shadow: inset 0 0 0 2px var(--accent); }
+  .heap :global(.blk__name) { font-weight: 600; }
+
+  .heap-ruler {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+  .heap-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+  .key { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid var(--line); }
+  .key + .key, .heap-key .key:not(:first-child) { margin-left: var(--s-2); }
+  .key--hdr { background: var(--muted); opacity: 0.5; }
+  .key--used { background: var(--accent-soft); }
+  .key--free { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--surface) 3px 6px); }
+
+  .ptrs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ptrs:empty { display: none; }
+  .ptrs :global(li) {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+  .ptrs :global(.btn) { min-height: 2rem; padding: 0 var(--s-2); }
+</style>
+
+<script>
+  import { Heap, HEADER_BYTES, type Block, type HeapEvent } from '../../lib/demos/allocator';
+  import { el, fmtInt, mountDemo, ref } from '../../lib/demos/dom';
+
+  const HEAP_BYTES = 256;
+  const NAMES = 'abcdefghijklmnopqrstuvwxyz';
+
+  mountDemo('allocator', (root) => {
+    const heap = new Heap(HEAP_BYTES);
+    const sizeSel = ref<HTMLSelectElement>(root, 'size');
+    const heapList = ref<HTMLOListElement>(root, 'heap');
+    const ptrList = ref<HTMLUListElement>(root, 'ptrs');
+    const log = ref<HTMLOListElement>(root, 'log');
+    ref(root, 'heap-end').textContent = String(HEAP_BYTES);
+
+    /** payload offset -> { name, requested bytes } */
+    let live = new Map<number, { name: string; bytes: number }>();
+    let nameIdx = 0;
+    let changed = new Set<number>();
+
+    const nextName = () => NAMES[nameIdx++ % NAMES.length];
+    const nameAt = (blockOffset: number) => live.get(blockOffset + HEADER_BYTES)?.name;
+
+    function describe(e: HeapEvent): string {
+      switch (e.kind) {
+        case 'scan':
+          return e.fits ? `free block at ${e.at} (${e.size} B) fits: first fit` : `free block at ${e.at} (${e.size} B) too small, keep looking`;
+        case 'split':
+          return `split it: ${e.used} B used, ${e.left} B left as a new free block`;
+        case 'whole':
+          return `used the whole ${e.size} B block (the leftover would be too small to split)`;
+        case 'no-fit':
+          return 'no free block is big enough, so it returns NULL';
+        case 'coalesce-back':
+          return `previous block is free (its footer says so): merged into ${e.size} B`;
+        case 'coalesce-fwd':
+          return `next block is free: merged into ${e.size} B`;
+        case 'shrink':
+          return `shrank in place to a ${e.size} B block`;
+        case 'grow-next':
+          return `grew in place into the free block after it (${e.size} B now)`;
+        case 'grow-prev':
+          return `grew into the free block before it and moved the data down with memmove (${e.size} B now)`;
+        case 'copy':
+          return 'no room in place: allocated a new block, copied the data, freed the old one';
+      }
+    }
+
+    function record(summary: string) {
+      const li = el('li');
+      li.append(el('span', '', summary));
+      for (const e of heap.events) {
+        if (e.kind === 'scan' && !e.fits) continue;
+        li.append(el('br'), el('span', '', `  · ${describe(e)}`));
+      }
+      log.prepend(li);
+      changed = new Set(
+        heap.events.flatMap((e) =>
+          e.kind === 'scan'
+            ? []
+            : 'at' in e
+              ? [e.at]
+              : 'into' in e
+                ? [e.into]
+                : e.kind === 'grow-prev' || e.kind === 'copy'
+                  ? [e.to]
+                  : [],
+        ),
+      );
+    }
+
+    function render() {
+      heap.check();
+      const blocks = heap.blocks();
+      heapList.replaceChildren(...blocks.map(renderBlock));
+
+      ptrList.replaceChildren(
+        ...[...live.entries()].map(([payload, info]) => {
+          const li = el('li');
+          li.append(el('span', '', `${info.name} = ${payload} (${info.bytes} B)`));
+          const freeBtn = el('button', 'btn', 'free');
+          freeBtn.type = 'button';
+          freeBtn.setAttribute('aria-label', `free ${info.name}`);
+          freeBtn.addEventListener('click', () => doFree(payload));
+          const reBtn = el('button', 'btn', 'realloc');
+          reBtn.type = 'button';
+          reBtn.setAttribute('aria-label', `realloc ${info.name} to the selected size`);
+          reBtn.title = 'realloc to the size selected above';
+          reBtn.addEventListener('click', () => doRealloc(payload));
+          li.append(freeBtn, reBtn);
+          return li;
+        }),
+      );
+
+      const free = blocks.filter((b) => !b.allocated);
+      const freeBytes = free.reduce((s, b) => s + Heap.payloadSize(b), 0);
+      ref(root, 'free-bytes').textContent = `${fmtInt(freeBytes)} B`;
+      ref(root, 'free-blocks').textContent = String(free.length);
+      ref(root, 'largest').textContent = `${Math.max(0, ...free.map((b) => Heap.payloadSize(b)))} B usable`;
+    }
+
+    function renderBlock(b: Block): HTMLLIElement {
+      const li = el('li', `blk ${b.allocated ? 'blk--used' : 'blk--free'}`);
+      if (changed.has(b.offset)) li.classList.add('blk--changed');
+      li.style.flex = `${b.size} 1 0`;
+      const tagPct = `${(HEADER_BYTES / b.size) * 100}%`;
+      const hdr = el('span', 'blk__tag');
+      const ftr = el('span', 'blk__tag');
+      hdr.style.width = ftr.style.width = tagPct;
+      const body = el('span', 'blk__body');
+      const name = b.allocated ? (nameAt(b.offset) ?? '?') : 'free';
+      body.append(el('span', 'blk__name', name), el('span', '', `${b.size}`));
+      li.append(hdr, body, ftr);
+      li.append(
+        el(
+          'span',
+          'visually-hidden',
+          `, ${b.allocated ? 'allocated' : 'free'} block at offset ${b.offset}, ${b.size} bytes including header and footer`,
+        ),
+      );
+      li.title = `${name} · block at ${b.offset} · ${b.size} B (${Heap.payloadSize(b)} B payload)`;
+      return li;
+    }
+
+    function doMalloc(bytes: number, name = nextName()) {
+      const p = heap.alloc(bytes);
+      if (p !== null) live.set(p, { name, bytes });
+      record(p === null ? `malloc(${bytes}) → NULL` : `${name} = malloc(${bytes}) → ${p}`);
+      render();
+    }
+
+    function doFree(payload: number) {
+      const info = live.get(payload);
+      heap.free(payload);
+      live.delete(payload);
+      record(`free(${info?.name ?? payload})`);
+      render();
+    }
+
+    function doRealloc(payload: number) {
+      const info = live.get(payload);
+      if (!info) return;
+      const bytes = Number(sizeSel.value);
+      const p = heap.realloc(payload, bytes);
+      if (p !== null) {
+        live.delete(payload);
+        live.set(p, { name: info.name, bytes });
+      }
+      record(
+        p === null
+          ? `realloc(${info.name}, ${bytes}) → NULL (${info.name} is unchanged)`
+          : `${info.name} = realloc(${info.name}, ${bytes}) → ${p}${p === payload ? ' (same address)' : ' (moved)'}`,
+      );
+      render();
+    }
+
+    function reset(message = 'heap initialised: one free block') {
+      heap.init();
+      live = new Map();
+      nameIdx = 0;
+      changed = new Set();
+      log.replaceChildren();
+      const li = el('li', '', message);
+      log.prepend(li);
+      render();
+    }
+
+    ref(root, 'malloc').addEventListener('click', () => doMalloc(Number(sizeSel.value)));
+    ref(root, 'reset').addEventListener('click', () => reset());
+    ref(root, 'example').addEventListener('click', () => {
+      reset('example: three 24 B blocks, then free a and c');
+      for (const name of ['a', 'b', 'c']) doMalloc(24, name);
+      nameIdx = 3;
+      const [a, , c] = [...live.keys()];
+      doFree(a);
+      doFree(c);
+      const hint = el('li', '', 'now free b: it merges with the free blocks on both sides');
+      log.prepend(hint);
+    });
+
+    reset();
+  });
+</script>
