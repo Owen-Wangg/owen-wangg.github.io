@@ -1,0 +1,15 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+type Project = CollectionEntry<'projects'>;
+
+// Software first for SWE roles, then hardware.
+const order = ['agentvault', 'fitness-tracker', 'arc4-decryption-engine', 'f1tenth-autonomous-car'];
+const rank = (id: string) => (order.indexOf(id) === -1 ? order.length : order.indexOf(id));
+
+/** Projects in the order the home page shows them: featured first, then the rest by date. */
+export async function orderedProjects(): Promise<{ all: Project[]; featured: Project[]; more: Project[] }> {
+  const all = (await getCollection('projects')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const featured = all.filter((p) => p.data.featured).sort((a, b) => rank(a.id) - rank(b.id));
+  const more = all.filter((p) => !p.data.featured);
+  return { all, featured, more };
+}

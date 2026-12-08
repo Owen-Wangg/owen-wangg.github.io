@@ -414,7 +414,7 @@ export function initCircuit(canvas: HTMLCanvasElement, host: HTMLElement): void 
     buildStatic();
     draw(0);
   };
-  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-retro'] });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
 
 }

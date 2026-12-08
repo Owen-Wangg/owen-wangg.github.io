@@ -14,7 +14,7 @@ const href = `/projects/${project.id}`;
 const num = String(index + 1).padStart(2, '0');
 ---
 
-<article class="featured">
+<article class="featured" data-project={project.id} data-title={title}>
   <div class="head">
     <span class="num meta" aria-hidden="true">{num}</span>
     <h3><a href={href}>{title}</a></h3>

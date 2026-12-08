@@ -1,7 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import CopyEmail from '../components/CopyEmail.astro';
+import QRCode from 'qrcode';
 import { site } from '../site';
+
+// Built at compile time: dark modules on white, which every scanner reads, in both themes.
+const qr = (
+  await QRCode.toString(site.url, { type: 'svg', margin: 2, errorCorrectionLevel: 'M', color: { dark: '#1c1a17', light: '#ffffff' } })
+).replace('<svg ', `<svg role="img" aria-label="QR code for ${site.url}" `);
 ---
 
 <Base
@@ -35,7 +41,22 @@ import { site } from '../site';
           <dt>Location</dt>
           <dd>{site.location}</dd>
         </div>
+        <div>
+          <dt>Time zone</dt>
+          <dd class="tz">
+            <span>BC Time (UTC−7)</span>
+            <span class="tz-you" data-tz hidden>It's 12:00 pm here. Your 9 am is my 12 pm.</span>
+          </dd>
+        </div>
       </dl>
+
+      <figure class="qr">
+        <div class="qr-code" set:html={qr} />
+        <figcaption>
+          <strong>On a laptop?</strong>
+          <span>Scan to open {site.url.replace('https://', '')} on your phone.</span>
+        </figcaption>
+      </figure>
     </section>
   </div>
 </Base>
@@ -65,7 +86,39 @@ import { site } from '../site';
   }
   dt { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); padding-top: 0.2em; }
   dd { margin: 0; overflow-wrap: anywhere; }
+  .qr {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    margin: var(--s-2) 0 0;
+  }
+  .qr-code {
+    flex: none;
+    width: 7.5rem;
+    padding: var(--s-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    line-height: 0;
+  }
+  .qr-code :global(svg) { width: 100%; height: auto; }
+  .qr figcaption { display: grid; gap: var(--s-1); font-size: var(--step--1); color: var(--muted); }
+  .qr strong { color: var(--text); font-weight: 600; }
+  /* Already on a phone: nothing to scan. */
+  @media (max-width: 40rem), (hover: none) and (pointer: coarse) {
+    .qr { display: none; }
+  }
+  .tz { display: grid; gap: var(--s-1); }
+  .tz-you { color: var(--muted); font-size: var(--step--1); }
+  .tz-you[hidden] { display: none; }
+  /* Hold the line's space until the script fills it in, so nothing shifts. */
+  :global(html.js) .tz-you[hidden] { display: block; visibility: hidden; }
   @media (max-width: 30rem) {
     .elsewhere div { grid-template-columns: 5.5rem 1fr; gap: var(--s-3); }
   }
 </style>
+
+<script>
+  import { initTimezone } from '../lib/timezone';
+  initTimezone();
+</script>

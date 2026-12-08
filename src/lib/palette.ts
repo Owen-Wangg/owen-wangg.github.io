@@ -1,5 +1,6 @@
 import { toggleTheme } from './theme';
 import { copyText } from './clipboard';
+import { showShortcuts } from './shortcuts';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -63,6 +64,12 @@ export function initPalette(): void {
     if (action === 'toggle-theme') {
       toggleTheme();
       close();
+      return;
+    }
+    if (action === 'shortcuts') {
+      close();
+      // After the menu's close handler has put focus back, so the sheet can return it there too.
+      window.setTimeout(showShortcuts, 0);
       return;
     }
     if (action === 'copy-email') {

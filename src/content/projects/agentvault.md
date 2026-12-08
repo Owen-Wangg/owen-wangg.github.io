@@ -12,6 +12,7 @@ date: 2026-11-01
 ongoing: true
 cover: ../../assets/projects/agentvault.png
 coverAlt: "AgentVault's approvals inbox in the public sandbox after a payee-hijack attack: a $900 payout and a request to change the supplier's payout account to an attacker's account are both held, because the agent read untrusted content from a poisoned invoice."
+flow: agentvault
 demo: agentvault
 ---
 

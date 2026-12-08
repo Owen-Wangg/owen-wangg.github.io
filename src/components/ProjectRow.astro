@@ -12,7 +12,7 @@ const year = date.getUTCFullYear();
 const href = `/projects/${project.id}`;
 ---
 
-<article class:list={['row', { compact }]}>
+<article class:list={['row', { compact }]} data-project={project.id} data-title={title}>
   <div class="head">
     <h3><a class="stretched" href={href}>{title}</a></h3>
     <span class="meta year">{ongoing ? `${year}–now` : year}</span>

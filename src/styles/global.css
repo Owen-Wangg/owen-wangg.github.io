@@ -234,3 +234,86 @@ main:focus { outline: none; }
   color: var(--text);
   background: var(--surface);
 }
+
+/* Konami-code terminal mode (src/lib/retro.ts): green phosphor on black. */
+:root[data-retro] {
+  color-scheme: dark;
+  --bg: oklch(0.15 0.015 150);
+  --surface: oklch(0.2 0.03 150);
+  --line: oklch(0.36 0.07 150);
+  --text: oklch(0.88 0.19 145);
+  --muted: oklch(0.74 0.14 145);
+  --accent: oklch(0.93 0.17 120);
+  --accent-soft: oklch(0.93 0.17 120 / 0.45);
+  --font-sans: var(--font-mono);
+}
+:root[data-retro] body { text-shadow: 0 0 6px oklch(0.88 0.19 145 / 0.35); }
+:root[data-retro] img { filter: grayscale(1) sepia(1) hue-rotate(55deg) saturate(2.2) brightness(0.9); }
+:root[data-retro] body::after {
+  content: '';
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, oklch(0 0 0 / 0.16) 0 1px, transparent 1px 3px);
+}
+
+.retro-toast {
+  position: fixed;
+  z-index: 101;
+  left: 50%;
+  bottom: var(--s-6);
+  translate: -50% 0;
+  max-width: calc(100% - 2rem);
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  box-shadow: 0 8px 24px oklch(0 0 0 / 0.25);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .retro-toast { animation: toast 3.2s var(--ease-out) both; }
+  @keyframes toast {
+    0% { opacity: 0; translate: -50% 6px; }
+    8%, 85% { opacity: 1; translate: -50% 0; }
+    100% { opacity: 0; }
+  }
+}
+
+/* Thin accent scrollbars (inherited by every scroll area). */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-soft) transparent;
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--accent-soft); border: 2px solid var(--bg); border-radius: 10px; }
+}
+
+/* Faint paper grain, light theme only. */
+:root { --grain: none; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) { --grain: var(--grain-noise); }
+}
+:root[data-theme='light'] { --grain: var(--grain-noise); }
+:root[data-retro] { --grain: none; }
+:root {
+  --grain-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 99;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-size: 180px;
+  opacity: 0.05;
+}
+@media print {
+  body::before { display: none; }
+}

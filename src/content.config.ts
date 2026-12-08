@@ -28,6 +28,8 @@ const projects = defineCollection({
       coverAlt: z.string().optional(),
       /** A hand-built diagram component, used when there's no screenshot. */
       diagram: z.enum(['arc4', 'f1tenth', 'fitness']).optional(),
+      /** An animated architecture diagram shown after the write-up. */
+      flow: z.enum(['agentvault']).optional(),
       /** An interactive in-browser demo shown after the write-up. */
       demo: z.enum(['allocator', 'arc4', 'shell', 'agentvault', 'cpu', 'circle', 'baccarat']).optional(),
     }),

@@ -10,6 +10,7 @@ import mono400 from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-nor
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CommandPalette from '../components/CommandPalette.astro';
+import Shortcuts from '../components/Shortcuts.astro';
 import { site } from '../site';
 
 interface Props {
@@ -80,6 +81,7 @@ const personLd = {
       try {
         var t = localStorage.getItem('theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        if (sessionStorage.getItem('retro')) document.documentElement.dataset.retro = '';
       } catch (e) {}
     </script>
   </head>
@@ -91,6 +93,13 @@ const personLd = {
     </main>
     <Footer />
     <CommandPalette />
+    <Shortcuts />
     <p class="visually-hidden" role="status" data-global-status></p>
+    <script>
+      import { initKonami } from '../lib/retro';
+      import { sayHello } from '../lib/hello';
+      initKonami();
+      sayHello();
+    </script>
   </body>
 </html>

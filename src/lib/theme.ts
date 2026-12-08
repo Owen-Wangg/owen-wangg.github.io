@@ -1,3 +1,5 @@
+import { isRetro, setRetro } from './retro';
+
 type Theme = 'light' | 'dark';
 
 const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -20,6 +22,11 @@ function sync(): void {
 }
 
 export function toggleTheme(): void {
+  // In the Konami terminal mode, the toggle is the obvious way back out.
+  if (isRetro()) {
+    setRetro(false);
+    return;
+  }
   const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
   try {
     if (next === systemTheme()) {

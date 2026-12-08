@@ -1,0 +1,100 @@
+---
+/**
+ * Keyboard shortcuts sheet, opened with "?" or from the command menu.
+ * The <kbd data-mod> text is swapped to ⌘ on Apple devices by palette.ts.
+ */
+---
+
+<dialog class="shortcuts" data-shortcuts aria-labelledby="shortcuts-title">
+  <div class="head">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <button type="button" class="close" data-shortcuts-close>
+      <span aria-hidden="true">×</span><span class="visually-hidden">Close</span>
+    </button>
+  </div>
+  <dl>
+    <div>
+      <dt><kbd><span data-mod>Ctrl</span> K</kbd></dt>
+      <dd>Open the command menu to jump to any page, project or demo</dd>
+    </div>
+    <div>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></dt>
+      <dd>Move through the command menu and open a result</dd>
+    </div>
+    <div>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+      <dd>On a project page, go to the previous or next project</dd>
+    </div>
+    <div>
+      <dt><kbd>?</kbd></dt>
+      <dd>Show this list</dd>
+    </div>
+    <div>
+      <dt><kbd>Esc</kbd></dt>
+      <dd>Close a menu or dialog</dd>
+    </div>
+    <div class="secret">
+      <dt><kbd>↑</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>B</kbd> <kbd>A</kbd></dt>
+      <dd>Try it and see</dd>
+    </div>
+  </dl>
+</dialog>
+
+<style>
+  .shortcuts {
+    width: min(30rem, 100% - 2rem);
+    margin: 12vh auto auto;
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 16px 48px oklch(0 0 0 / 0.18);
+  }
+  .shortcuts::backdrop { background: oklch(0.2 0.01 85 / 0.35); }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin-bottom: var(--s-4);
+  }
+  h2 { font-size: var(--step-0); }
+  .close {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: calc(-1 * var(--s-2));
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .close:hover { color: var(--text); background: var(--surface); }
+  dl { display: grid; gap: var(--s-3); margin: 0; }
+  dl > div {
+    display: grid;
+    gap: var(--s-1);
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line);
+  }
+  dt { display: flex; flex-wrap: wrap; gap: 0.3em; }
+  dd { margin: 0; font-size: var(--step--1); color: var(--muted); }
+  .secret dd { font-style: italic; }
+  @media (prefers-reduced-motion: no-preference) {
+    .shortcuts[open] { animation: shortcuts-in 160ms var(--ease-out); }
+    @keyframes shortcuts-in {
+      from { opacity: 0; transform: translateY(-4px) scale(0.99); }
+    }
+  }
+</style>
+
+<script>
+  import { initShortcuts } from '../lib/shortcuts';
+  initShortcuts();
+</script>

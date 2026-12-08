@@ -1,21 +1,36 @@
 ---
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { render, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ProjectFigure from '../../components/ProjectFigure.astro';
 import ProjectDemo from '../../components/demos/ProjectDemo.astro';
+import AgentVaultFlow from '../../components/figures/AgentVaultFlow.astro';
+import { orderedProjects } from '../../lib/projects';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects');
-  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+  // Same order as the home page, wrapping around, for the previous / next links.
+  const { featured, more } = await orderedProjects();
+  const list = [...featured, ...more];
+  return list.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, prev: list.at(i - 1)!, next: list[(i + 1) % list.length]! },
+  }));
 }
 
 interface Props {
   project: CollectionEntry<'projects'>;
+  prev: CollectionEntry<'projects'>;
+  next: CollectionEntry<'projects'>;
 }
 
-const { project } = Astro.props;
-const { title, role, outcome, metrics, tech, liveUrl, githubUrl, videoUrl, date, ongoing, demo } = project.data;
-const { Content } = await render(project);
+const { project, prev, next } = Astro.props;
+const { title, role, outcome, metrics, tech, liveUrl, githubUrl, videoUrl, date, ongoing, demo, flow } = project.data;
+const { Content, headings } = await render(project);
+// "On this page" links: the write-up's sections plus the demo. Only worth showing with a few.
+const toc = [
+  ...headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, text: h.text })),
+  ...(flow ? [{ id: 'architecture', text: 'How a call flows' }] : []),
+  ...(demo ? [{ id: 'demo', text: 'Interactive demo' }] : []),
+];
 const year = date.getUTCFullYear();
 ---
 
@@ -56,6 +71,17 @@ const year = date.getUTCFullYear();
         </ul>
       )
     }
+
+    {
+      toc.length >= 3 && (
+        <nav class="toc" aria-labelledby="toc-title" data-toc>
+          <h2 id="toc-title" class="meta">On this page</h2>
+          <ol>
+            {toc.map((t) => <li><a href={`#${t.id}`}>{t.text}</a></li>)}
+          </ol>
+        </nav>
+      )
+    }
     </aside>
 
     <div class="body prose">
@@ -63,14 +89,40 @@ const year = date.getUTCFullYear();
     </div>
 
     {
+      flow && (
+        <section class="flow-slot" id="architecture" aria-labelledby="architecture-title">
+          <h2 id="architecture-title">How a tool call flows</h2>
+          {flow === 'agentvault' && <AgentVaultFlow />}
+        </section>
+      )
+    }
+
+    {
       demo && (
-        <div class="demo-slot">
+        <div class="demo-slot" id="demo">
           <ProjectDemo project={project} />
         </div>
       )
     }
+
+    <nav class="pager" aria-label="More projects" data-pager>
+      <a class="prev" href={`/projects/${prev.id}`} rel="prev" data-prev>
+        <span class="meta">← Previous</span>
+        <span class="name">{prev.data.title}</span>
+      </a>
+      <a class="next" href={`/projects/${next.id}`} rel="next" data-next>
+        <span class="meta">Next →</span>
+        <span class="name">{next.data.title}</span>
+      </a>
+    </nav>
+    <p class="meta pager-hint" data-pager-hint hidden>Tip: press <kbd>←</kbd> or <kbd>→</kbd> to move between projects.</p>
   </article>
 </Base>
+
+<script>
+  import { initProjectNav } from '../../lib/project-nav';
+  initProjectNav();
+</script>
 
 <style>
   .project {
@@ -97,10 +149,13 @@ const year = date.getUTCFullYear();
     .back, .intro, .project > :global(.fig) { grid-column: 1 / -1; }
     .body { grid-column: 1; grid-row: 4; }
     .side { grid-column: 2; grid-row: 4; position: sticky; top: var(--s-6); }
-    .demo-slot { grid-column: 1; grid-row: 5; }
+    .flow-slot { grid-column: 1; grid-row: 5; }
+    .demo-slot { grid-column: 1; grid-row: 6; }
     .facts div { grid-template-columns: 1fr; gap: var(--s-1); }
   }
-  .demo-slot { min-width: 0; }
+  .demo-slot, .flow-slot { min-width: 0; }
+  .flow-slot { display: grid; gap: var(--s-4); }
+  .flow-slot h2 { font-size: var(--step-1); }
   .demo-slot :global(.demo) { margin-top: 0; }
   .facts {
     margin: 0;
@@ -133,4 +188,58 @@ const year = date.getUTCFullYear();
   .body :global(li::marker) { color: var(--muted); }
   .body :global(strong) { font-weight: 600; }
   .body :global(a) { text-decoration-color: var(--accent); }
+
+  /* On this page (desktop only: on phones the sections are a short scroll apart) */
+  .toc { display: none; }
+  @media (min-width: 60rem) {
+    .toc { display: grid; gap: var(--s-2); }
+  }
+  .toc h2 { font-size: var(--step--1); font-weight: 400; color: var(--muted); }
+  .toc ol { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+  .toc a {
+    display: block;
+    padding: 0.15em 0 0.15em var(--s-3);
+    border-left: 2px solid var(--line);
+    color: var(--muted);
+    font-size: var(--step--1);
+    text-decoration: none;
+    transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  }
+  .toc a:hover { color: var(--text); }
+  .toc a[aria-current='true'] { color: var(--text); border-left-color: var(--accent); }
+  .body :global(h2), .demo-slot, .flow-slot { scroll-margin-top: var(--s-6); }
+
+  /* Previous / next */
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-4);
+    padding-top: var(--s-6);
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 60rem) {
+    .pager, .pager-hint { grid-column: 1 / -1; }
+  }
+  .pager a {
+    display: grid;
+    gap: var(--s-1);
+    align-content: start;
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  }
+  .pager .next { text-align: right; }
+  .pager .name { font-weight: 600; line-height: 1.3; }
+  @media (hover: hover) {
+    .pager a:hover { border-color: var(--muted); background: var(--surface); }
+  }
+  .pager-hint { margin-top: calc(-1 * var(--s-4)); text-align: center; }
+  .pager-hint[hidden] { display: none; }
+  /* Hold the hint's space until the script reveals it, so nothing shifts. */
+  :global(html.js) .pager-hint[hidden] { display: block; visibility: hidden; }
+  @media (hover: none) {
+    .pager-hint { display: none !important; }
+  }
 </style>
