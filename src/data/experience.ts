@@ -6,6 +6,8 @@ export interface Role {
   start: string;
   end: string;
   points: string[];
+  /** Third-party coverage of this role, shown under the dates. */
+  press?: { label: string; href: string }[];
 }
 
 /**
@@ -26,6 +28,10 @@ export const experience: Role[] = [
       'Enforced role-based access and per-user rate limits across REST and WebSocket APIs, made daily LLM quota charging atomic, added idempotent EventBridge handlers and made the audit log append-only.',
       'Hardened AWS CDK infrastructure: least-privilege IAM, WAF rate limiting, SQS dead-letter queues, DynamoDB point-in-time recovery and daily AWS Backup.',
       'Demoed the prototypes to higher-education leaders at HESA’s AI-cademy 2026.',
+    ],
+    press: [
+      { label: 'CIC showcase write-up', href: 'https://cic.ubc.ca/2026/11/25/student-voices-real-world-solutions-inside-the-cic-showcase/' },
+      { label: 'CIC on LinkedIn', href: 'https://www.linkedin.com/posts/we-are-excited-that-the-ubc-cloud-innovation-ugcPost-7526035213764808704-GySu/' },
     ],
   },
   {

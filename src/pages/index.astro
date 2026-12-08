@@ -1,5 +1,4 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ProjectRow from '../components/ProjectRow.astro';
 import CircuitArt from '../components/CircuitArt.astro';
@@ -8,14 +7,15 @@ import Stats from '../components/Stats.astro';
 import Portrait from '../components/Portrait.astro';
 import LocationMap from '../components/LocationMap.astro';
 import { site } from '../site';
+import { orderedProjects } from '../lib/projects';
 import { experience, publication, skills } from '../data/experience';
 
-const all = (await getCollection('projects')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-// Software first for SWE roles, then hardware.
-const order = ['agentvault', 'fitness-tracker', 'arc4-decryption-engine', 'f1tenth-autonomous-car'];
-const rank = (id: string) => (order.indexOf(id) === -1 ? order.length : order.indexOf(id));
-const featured = all.filter((p) => p.data.featured).sort((a, b) => rank(a.id) - rank(b.id));
-const more = all.filter((p) => !p.data.featured);
+const { all, featured, more } = await orderedProjects();
+
+// Which projects list each skill in their tech, so a skill chip can highlight them.
+const skillAliases: Record<string, string[]> = { 'C/C++': ['C', 'C++'], SQL: ['PostgreSQL'] };
+const usedBy = (skill: string) =>
+  all.filter((p) => (skillAliases[skill] ?? [skill]).some((t) => p.data.tech.includes(t))).map((p) => p.id);
 ---
 
 <Base>
@@ -48,7 +48,11 @@ const more = all.filter((p) => !p.data.featured);
 
   <div class="container">
     <section id="projects" class="section" aria-labelledby="projects-title">
-      <h2 id="projects-title" class="section-title">Selected projects</h2>
+      <h2 id="projects-title" class="section-title" tabindex="-1">Selected projects</h2>
+      <p class="filter-bar" data-filter-bar tabindex="-1" hidden>
+        <span data-filter-text></span>
+        <button type="button" class="filter-clear" data-filter-clear>Show all</button>
+      </p>
       <div class="showcase">
         {featured.map((p, i) => <FeaturedProject project={p} index={i} />)}
       </div>
@@ -75,6 +79,13 @@ const more = all.filter((p) => !p.data.featured);
                   <span class="visually-hidden">, </span>
                   <span class="loc">{r.location}</span>
                 </p>
+                {r.press && (
+                  <ul class="press meta" aria-label="Coverage">
+                    {r.press.map((l) => (
+                      <li><a class="ext" href={l.href} target="_blank" rel="noopener noreferrer">{l.label}<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <ul class="points">
                 {r.points.map((pt) => <li>{pt}</li>)}
@@ -89,6 +100,7 @@ const more = all.filter((p) => !p.data.featured);
 
     <section id="skills" class="section" aria-labelledby="skills-title">
       <h2 id="skills-title" class="section-title">Skills</h2>
+      <p class="meta skills-hint" data-skills-hint hidden>Select a skill to see the projects that use it.</p>
       <dl class="skills">
         {
           skills.map((s) => (
@@ -96,7 +108,10 @@ const more = all.filter((p) => !p.data.featured);
               <dt>{s.group}</dt>
               <dd>
                 <ul class="chips">
-                  {s.items.split(', ').map((item) => <li class="chip">{item}</li>)}
+                  {s.items.split(', ').map((item) => {
+                    const ids = usedBy(item);
+                    return ids.length ? <li class="chip" data-skill={item} data-projects={ids.join(' ')}>{item}</li> : <li class="chip">{item}</li>;
+                  })}
                 </ul>
               </dd>
             </div>
@@ -271,6 +286,15 @@ const more = all.filter((p) => !p.data.featured);
     color: var(--muted);
   }
   .dates { text-align: right; display: grid; }
+  .press {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-3);
+  }
   .points {
     margin: var(--s-3) 0 0;
     padding-left: 1.1em;
@@ -339,4 +363,64 @@ const more = all.filter((p) => !p.data.featured);
   @media (min-width: 56rem) {
     .duo { grid-template-columns: 1fr 1fr; gap: var(--s-8); }
   }
+  /* Magnetic hero buttons (src/lib/magnetic.ts) */
+  .cta :global(.btn) { transition: translate 250ms var(--ease-out), border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+
+  /* Skill filter (src/lib/skill-filter.ts) */
+  .skills-hint { margin: calc(-1 * var(--s-3)) 0 var(--s-5); }
+  .skills-hint[hidden] { display: none; }
+  /* Hold the hint's space until the script reveals it, so nothing shifts. */
+  :global(html.js) .skills-hint[hidden] { display: block; visibility: hidden; }
+  .chip { position: relative; transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+  .chip :global(.chip-btn) { all: unset; cursor: pointer; }
+  .chip :global(.chip-btn)::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; }
+  .chip:has(:global(.chip-btn:focus-visible)) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (hover: hover) {
+    .chip:has(:global(.chip-btn:hover)) { border-color: var(--accent); }
+  }
+  .chip:has(:global(.chip-btn[aria-pressed='true'])) { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  .is-filtered :global([data-project]:not(.is-match)) { display: none; }
+  /* Drop the "More projects" heading when none of those match. */
+  .is-filtered .subhead:has(+ .list--grid:not(:has(:global(.is-match)))) { display: none; }
+  .is-filtered :global(.featured.is-match) { border-top-color: var(--accent); }
+  .is-filtered :global(.row.is-match) { box-shadow: inset 2px 0 0 var(--accent); }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    margin: calc(-1 * var(--s-2)) 0 var(--s-5);
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: var(--step--1);
+  }
+  .filter-bar[hidden] { display: none; }
+  .filter-bar:focus { outline: none; }
+  .filter-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #projects-title:focus { outline: none; }
+  .filter-clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+    white-space: nowrap;
+  }
 </style>
+
+<script>
+  import { initSkillFilter } from '../lib/skill-filter';
+  import { initMagnetic } from '../lib/magnetic';
+  initSkillFilter();
+  initMagnetic('.cta .btn');
+</script>
