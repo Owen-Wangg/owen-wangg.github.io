@@ -82,7 +82,7 @@ export const GET: APIRoute = async ({ props }) => {
       ]),
       h('div', { display: 'flex', flexDirection: 'column', gap: '28px' }, [
         h('div', { fontSize: title.length > 24 ? 68 : 84, fontWeight: 600, lineHeight: 1.05, letterSpacing: '-0.02em' }, title),
-        h('div', { fontSize: 34, lineHeight: 1.4, color: C.muted, maxWidth: 980 }, clip(body, 140)),
+        h('div', { fontSize: 34, lineHeight: 1.4, color: C.muted, maxWidth: 980 }, clip(body, 170)),
       ]),
       h('div', { display: 'flex', flexDirection: 'column', gap: '20px' }, [
         h('div', { display: 'flex', width: '100%', height: 2, background: C.line }),

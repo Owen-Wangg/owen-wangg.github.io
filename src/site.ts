@@ -11,7 +11,12 @@ export const site = {
   resume: '/resume.pdf',
   github: 'https://github.com/owen-wangg',
   linkedin: 'https://www.linkedin.com/in/owenwangg',
-  /** One line, shown under the name and used as the meta description. */
+  /** Title used on the homepage tab, search results and link previews. */
+  title: 'Owen Wang, Computer Engineering Portfolio',
+  /** Meta description for search results and link previews (LinkedIn etc.). */
+  description:
+    'Projects and experience across secure generative AI on AWS, full-stack web apps, and FPGA hardware design.',
+  /** One line, shown under the name on the homepage and on its preview image. */
   tagline:
     'Computer Engineering student at UBC. I build backend and cloud software, most recently secure generative AI apps on AWS.',
   /** The "Now" line. Keep it short and true; update it when it changes. */
