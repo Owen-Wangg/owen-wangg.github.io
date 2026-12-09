@@ -6,8 +6,8 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { site } from '../../site';
 
-/** Light-theme tokens converted to sRGB hex (satori does not parse OKLCH). */
-const C = { bg: '#fbfaf7', text: '#221f19', muted: '#5e5a53', line: '#dfdcd6', accent: '#a0421d' };
+/** Dark-theme tokens (the site's default) converted to sRGB hex (satori does not parse OKLCH). */
+const C = { bg: '#13110f', text: '#e6e4e0', muted: '#a7a49e', line: '#35332e', accent: '#eb9a75' };
 
 const require = createRequire(import.meta.url);
 const fontFile = (pkg: string, file: string) => readFile(require.resolve(`@fontsource/${pkg}/files/${file}`));

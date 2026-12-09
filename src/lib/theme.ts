@@ -2,16 +2,12 @@ import { isRetro, setRetro } from './retro';
 
 type Theme = 'light' | 'dark';
 
-const media = window.matchMedia('(prefers-color-scheme: dark)');
+/** The site is dark unless the visitor picks light with the toggle. */
+const DEFAULT_THEME: Theme = 'dark';
 const root = document.documentElement;
 
-function systemTheme(): Theme {
-  return media.matches ? 'dark' : 'light';
-}
-
 export function currentTheme(): Theme {
-  const t = root.dataset.theme;
-  return t === 'light' || t === 'dark' ? t : systemTheme();
+  return root.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
 function sync(): void {
@@ -28,17 +24,14 @@ export function toggleTheme(): void {
     return;
   }
   const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next;
   try {
-    if (next === systemTheme()) {
-      localStorage.removeItem('theme');
-      delete root.dataset.theme;
-    } else {
-      localStorage.setItem('theme', next);
-      root.dataset.theme = next;
-    }
+    if (next === DEFAULT_THEME) localStorage.removeItem('theme');
+    else localStorage.setItem('theme', next);
   } catch {
-    root.dataset.theme = next;
+    // Private mode: the choice lasts until the page is closed.
   }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#13110f' : '#fbfaf7');
   sync();
 }
 
@@ -47,6 +40,6 @@ export function initThemeToggle(): void {
     b.hidden = false;
     b.addEventListener('click', toggleTheme);
   });
-  media.addEventListener('change', sync);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', currentTheme() === 'dark' ? '#13110f' : '#fbfaf7');
   sync();
 }

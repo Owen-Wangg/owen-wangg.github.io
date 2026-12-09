@@ -68,19 +68,19 @@ const personLd = {
     <meta property="og:image:alt" content={`${title ?? site.name}: ${description}`} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#13110f" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#13110f" />
 
     <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
 
-    <!-- Apply a saved theme before first paint to avoid a flash. The js class
+    <!-- Apply the saved theme (dark by default) before first paint to avoid a flash. The js class
          lets JS-only controls hold their space until their script reveals them. -->
     <script is:inline>
       document.documentElement.classList.add('js');
+      document.documentElement.dataset.theme = 'dark';
       try {
         var t = localStorage.getItem('theme');
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
         if (sessionStorage.getItem('retro')) document.documentElement.dataset.retro = '';
       } catch (e) {}
     </script>
