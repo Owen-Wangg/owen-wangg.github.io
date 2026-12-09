@@ -12,6 +12,35 @@
   --accent: light-dark(oklch(0.5 0.135 40), oklch(0.76 0.11 45));
   --accent-soft: light-dark(oklch(0.5 0.135 40 / 0.4), oklch(0.76 0.11 45 / 0.45));
 
+  /* Coco's pixel-art palette (src/lib/coco-sprites.ts) */
+  --coco-fur: light-dark(oklch(0.66 0.14 52), oklch(0.7 0.13 52));
+  --coco-fur-dark: light-dark(oklch(0.55 0.14 46), oklch(0.58 0.13 46));
+  --coco-cream: light-dark(oklch(0.96 0.012 85), oklch(0.96 0.012 85));
+  --coco-cream-dark: light-dark(oklch(0.84 0.025 70), oklch(0.84 0.025 70));
+  --coco-inner: oklch(0.83 0.07 30);
+  --coco-nose: oklch(0.2 0.01 60);
+  --coco-collar: light-dark(oklch(0.7 0.11 230), oklch(0.8 0.09 230));
+  --coco-tongue: oklch(0.72 0.14 10);
+  --coco-ball: oklch(0.88 0.18 120);
+  --coco-heart: oklch(0.7 0.18 15);
+  /* A dark outline keeps his white fur visible on the light background. */
+  --coco-outline: light-dark(oklch(0.26 0.03 50), transparent);
+  /* The squirrel in Coco vs. Squirrel */
+  --squirrel: oklch(0.56 0.09 55);
+  --squirrel-dark: oklch(0.38 0.06 50);
+  --squirrel-belly: oklch(0.84 0.05 70);
+
+  /* The swimmer in the About page's scroll bar (src/lib/swim-sprites.ts) */
+  --swim-cap: light-dark(oklch(0.58 0.2 30), oklch(0.66 0.19 32));
+  --swim-skin: light-dark(oklch(0.78 0.07 60), oklch(0.86 0.045 70));
+  --swim-under: light-dark(oklch(0.6 0.07 235), oklch(0.5 0.07 235));
+  --swim-suit: light-dark(oklch(0.32 0.05 250), oklch(0.45 0.04 250));
+  --swim-goggle: oklch(0.25 0.02 250);
+  --swim-lens: oklch(0.75 0.1 230);
+  --swim-water: light-dark(oklch(0.62 0.11 230), oklch(0.62 0.09 230));
+  --swim-foam: light-dark(oklch(0.82 0.06 230), oklch(0.95 0.01 230));
+  --swim-wall: var(--muted);
+
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
@@ -246,6 +275,28 @@ main:focus { outline: none; }
   --accent: oklch(0.93 0.17 120);
   --accent-soft: oklch(0.93 0.17 120 / 0.45);
   --font-sans: var(--font-mono);
+  --coco-fur: oklch(0.72 0.17 140);
+  --coco-fur-dark: oklch(0.55 0.13 145);
+  --coco-cream: oklch(0.93 0.17 120);
+  --coco-cream-dark: oklch(0.78 0.15 125);
+  --coco-inner: oklch(0.85 0.17 130);
+  --coco-nose: oklch(0.22 0.05 150);
+  --coco-collar: oklch(0.93 0.17 120);
+  --coco-tongue: oklch(0.85 0.17 130);
+  --coco-ball: oklch(0.93 0.17 120);
+  --coco-heart: oklch(0.93 0.17 120);
+  --coco-outline: transparent;
+  --squirrel: oklch(0.6 0.13 145);
+  --squirrel-dark: oklch(0.4 0.09 150);
+  --squirrel-belly: oklch(0.9 0.16 125);
+  --swim-cap: oklch(0.93 0.17 120);
+  --swim-skin: oklch(0.78 0.16 140);
+  --swim-under: oklch(0.5 0.1 145);
+  --swim-suit: oklch(0.4 0.09 150);
+  --swim-goggle: oklch(0.2 0.04 150);
+  --swim-lens: oklch(0.93 0.17 120);
+  --swim-water: oklch(0.6 0.13 145);
+  --swim-foam: oklch(0.93 0.17 120);
 }
 :root[data-retro] body { text-shadow: 0 0 6px oklch(0.88 0.19 145 / 0.35); }
 :root[data-retro] img { filter: grayscale(1) sepia(1) hue-rotate(55deg) saturate(2.2) brightness(0.9); }
@@ -282,6 +333,9 @@ main:focus { outline: none; }
     100% { opacity: 0; }
   }
 }
+
+/* `cat coco` in terminal mode: multi-line ASCII art. */
+.retro-toast--art { margin: 0; white-space: pre; line-height: 1.1; text-align: left; }
 
 /* Thin accent scrollbars (inherited by every scroll area). */
 html {
