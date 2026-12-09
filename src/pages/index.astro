@@ -381,8 +381,10 @@ const usedBy = (skill: string) =>
   .chip:has(:global(.chip-btn[aria-pressed='true'])) { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 
   .is-filtered :global([data-project]:not(.is-match)) { display: none; }
-  /* Drop the "More projects" heading when none of those match. */
-  .is-filtered .subhead:has(+ .list--grid:not(:has(:global(.is-match)))) { display: none; }
+  /* Drop the "More projects" heading when none of those match (set by skill-filter.ts).
+     Not done with a nested :has(): browsers reject it, and the build merges it into
+     the rule above, which would then be dropped too. */
+  .is-filtered :global(.subhead.is-empty) { display: none; }
   .is-filtered :global(.featured.is-match) { border-top-color: var(--accent); }
   .is-filtered :global(.row.is-match) { box-shadow: inset 2px 0 0 var(--accent); }
   .filter-bar {

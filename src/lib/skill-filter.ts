@@ -12,12 +12,15 @@ export function initSkillFilter(): void {
   if (!section || !bar || !text || !heading) return;
 
   const projects = Array.from(section.querySelectorAll<HTMLElement>('[data-project]'));
+  const moreHeading = section.querySelector<HTMLElement>('.subhead');
+  const moreList = section.querySelector<HTMLElement>('.list--grid');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const buttons: HTMLButtonElement[] = [];
 
   function clear(): void {
     section!.classList.remove('is-filtered');
     projects.forEach((p) => p.classList.remove('is-match'));
+    moreHeading?.classList.remove('is-empty');
     buttons.forEach((b) => b.setAttribute('aria-pressed', 'false'));
     bar!.hidden = true;
   }
@@ -32,6 +35,7 @@ export function initSkillFilter(): void {
       p.classList.toggle('is-match', match);
       if (match) titles.push(p.dataset.title ?? '');
     });
+    moreHeading?.classList.toggle('is-empty', !moreList?.querySelector('.is-match'));
     const n = titles.length;
     const list = n > 1 ? `${titles.slice(0, -1).join(', ')} and ${titles[n - 1]}` : titles[0];
     text!.textContent = `Showing ${n} project${n === 1 ? '' : 's'} built with ${skill}: ${list}.`;
