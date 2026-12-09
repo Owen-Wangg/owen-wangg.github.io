@@ -1,0 +1,331 @@
+---
+/**
+ * Owen's room, in pixel art (src/lib/room-art.ts draws it; src/lib/room.ts
+ * runs it). Things in the room are buttons: the devices open the games played
+ * on them, the map and globe open the travel map, the laptop opens a little
+ * desktop ($COCO, Coco vs. Squirrel, its games), and Coco is in his bed. Without JavaScript the room isn't shown
+ * and its contents (the travel map and the games) are listed as sections.
+ */
+import CocoTicker from './CocoTicker.astro';
+import GameList from './GameList.astro';
+import TravelMap from './TravelMap.astro';
+import { gameShelf } from '../../data/about';
+import { ROOM_W, ROOM_H, SPOTS } from '../../lib/room-art';
+
+type Spot = keyof typeof SPOTS;
+const games = (device: string) => gameShelf.find((d) => d.device === device)!;
+
+/** Panels the dialog can show. */
+const panels = [
+  { id: 'computer', title: 'XPS 15' },
+  { id: 'places', title: 'Places I’ve been' },
+  { id: 'ds', title: 'Nintendo 3DS', devices: ['Nintendo 3DS'] },
+  { id: 'ipad', title: 'iPad mini', devices: ['iPad mini'] },
+  { id: 'ps4', title: 'PlayStation', devices: ['PlayStation'] },
+  { id: 'kinect', title: 'Kinect', devices: ['Kinect'] },
+  { id: 'laptop', title: 'Laptop games', devices: ['Laptop'] },
+];
+
+/** The clickable things. `act` is a panel id, "game", or "info" (just a label). */
+const things: { spot: Spot; label: string; act: string }[] = [
+  { spot: 'window', label: 'The window: Vancouver right now', act: 'info' },
+  { spot: 'map', label: 'Map: places I’ve been', act: 'places' },
+  { spot: 'clock', label: 'Clock: Vancouver time', act: 'info' },
+  { spot: 'whiteboard', label: 'Whiteboard: Computer Engineering at UBC', act: 'info' },
+  { spot: 'ds', label: 'Nintendo 3DS: its games', act: 'ds' },
+  { spot: 'ipad', label: 'iPad mini: its games', act: 'ipad' },
+  { spot: 'photo', label: 'A photo of Coco', act: 'info' },
+  { spot: 'laptop', label: 'Laptop: $COCO, a game and my games', act: 'computer' },
+  { spot: 'globe', label: 'Globe: places I’ve been', act: 'places' },
+  { spot: 'kinect', label: 'Kinect: its games', act: 'kinect' },
+  { spot: 'boardgames', label: 'A stack of board games', act: 'info' },
+  { spot: 'plant', label: 'A plant', act: 'info' },
+  { spot: 'ps4', label: 'PlayStation: its games', act: 'ps4' },
+  { spot: 'dumbbell', label: 'Dumbbell: the gym, these days', act: 'info' },
+];
+
+const pos = ([x, y, w, h]: readonly number[]) =>
+  `left: ${(x! / ROOM_W) * 100}%; top: ${(y! / ROOM_H) * 100}%; width: ${(w! / ROOM_W) * 100}%; height: ${(h! / ROOM_H) * 100}%;`;
+// Labels open above a thing, or below it near the top; pinned to a side near the edges.
+const place = ([x, y, w]: readonly number[]) =>
+  `${y! < 30 ? 'below' : 'above'} ${x! + w! / 2 < 40 ? 'start' : x! + w! / 2 > 152 ? 'end' : 'mid'}`;
+---
+
+<section class="room-section" aria-labelledby="room-title" data-room>
+  <h2 id="room-title" class="section-title">My room</h2>
+  <p class="hint" data-room-only hidden>
+    Have a look around. The devices hold some of the games I grew up on, the map and the globe show where
+    I’ve been, and the laptop also has a game about Coco and his very own (joke) stock. Coco’s in his bed.
+  </p>
+
+  <div class="frame" data-room-only hidden>
+    <div class="room" data-room-stage style={`aspect-ratio: ${ROOM_W} / ${ROOM_H}`}>
+      <canvas class="art" width={ROOM_W} height={ROOM_H} data-room-canvas aria-hidden="true"></canvas>
+      {
+        things.map((t) => (
+          <button
+            type="button"
+            class="thing"
+            style={pos(SPOTS[t.spot])}
+            data-act={t.act}
+            data-spot={t.spot}
+            data-place={place(SPOTS[t.spot])}
+            data-label={t.label}
+            aria-label={t.label}
+          />
+        ))
+      }
+      <button type="button" class="sprite tball" data-room-tball data-place="above mid" data-label="Tennis ball: throw it for Coco" aria-label="Tennis ball: throw it for Coco"><canvas></canvas></button>
+      <button type="button" class="sprite sball" data-room-sball data-place="above mid" data-label="Soccer ball: kick it" aria-label="Soccer ball: kick it"><canvas></canvas></button>
+      <button type="button" class="sprite coco" data-room-coco data-place="above mid" data-label="Coco: pet him" aria-label="Coco: pet him"><canvas></canvas></button>
+    </div>
+  </div>
+
+  <ul class="shortcuts" data-room-only hidden aria-label="Things in the room">
+    {panels.map((p) => <li><button type="button" class="chip" data-act={p.id}>{p.title}</button></li>)}
+  </ul>
+
+  <div class="panels" data-room-panels>
+    {
+      panels.map((p) => (
+        <section class="panel" data-panel={p.id} aria-label={p.title} hidden={p.id === 'computer'}>
+          {p.id === 'computer' ? (
+            <div class="computer" data-computer>
+              <div class="desktop" data-desktop>
+                <button type="button" class="app" data-app-open="stock">
+                  <span class="icon stock" aria-hidden="true">
+                    <svg viewBox="0 0 16 16"><path d="M2 12h3V9h3V6h3V3h3" /></svg>
+                  </span>
+                  $COCO
+                </button>
+                <button type="button" class="app" data-game-open data-game-return='[data-spot="laptop"]' data-close-room>
+                  <span class="icon game" aria-hidden="true">
+                    <svg viewBox="0 0 16 16"><rect x="2" y="7" width="3" height="3" /><rect x="5" y="7" width="3" height="3" /><rect x="11" y="6" width="3" height="4" /></svg>
+                  </span>
+                  Coco vs. Squirrel
+                </button>
+                <button type="button" class="app" data-act="laptop">
+                  <span class="icon games" aria-hidden="true">
+                    <svg viewBox="0 0 16 16"><path d="M2 4h5l1 2h6v7H2z" /></svg>
+                  </span>
+                  Games
+                </button>
+              </div>
+              <div class="app-window" data-app="stock" hidden>
+                <button type="button" class="back" data-app-back>← Desktop</button>
+                <CocoTicker />
+              </div>
+            </div>
+          ) : p.id === 'places' ? (
+            <>
+              <h3 class="fallback-title">Places I’ve been</h3>
+              <TravelMap />
+            </>
+          ) : (
+            p.devices!.map((d) => <GameList device={d} games={games(d).games} />)
+          )}
+        </section>
+      ))
+    }
+  </div>
+
+  <dialog class="room-dialog" data-room-dialog aria-labelledby="room-dialog-title">
+    <div class="head">
+      <h2 id="room-dialog-title" data-room-dialog-title></h2>
+      <button type="button" class="close" data-room-dialog-close aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"></path></svg>
+      </button>
+    </div>
+    <div class="body" data-room-dialog-body></div>
+  </dialog>
+</section>
+
+<script>
+  import { initRoom } from '../../lib/room';
+  const root = document.querySelector<HTMLElement>('[data-room]');
+  if (root) initRoom(root);
+</script>
+
+<style>
+  .room-section { margin-top: var(--s-8); }
+  .hint { max-width: 40rem; color: var(--muted); margin-bottom: var(--s-4); }
+
+  .frame {
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 2);
+    overflow: hidden;
+    background: #241c24;
+  }
+  .room { position: relative; width: 100%; }
+  .art { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+  /* Clickable things: invisible until hovered or focused. */
+  .thing,
+  .sprite {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  .thing:hover,
+  .thing:focus-visible { outline: 2px solid oklch(1 0 0 / 0.85); outline-offset: 1px; }
+  /* The highlight hugs the thing exactly; the thinnest ones get a taller (invisible) target. */
+  [data-spot='kinect']::before,
+  [data-spot='ps4']::before,
+  [data-spot='dumbbell']::before { content: ''; position: absolute; inset: -5px 0; }
+  /* A sprite's canvas has empty space around it: its box and label follow its visible pixels (--hl-*, set by room.ts). */
+  .sprite::before {
+    content: '';
+    position: absolute;
+    left: var(--hl-x, 0%);
+    top: var(--hl-y, 0%);
+    width: var(--hl-w, 100%);
+    height: var(--hl-h, 100%);
+    border-radius: 2px;
+    outline: 2px solid oklch(1 0 0 / 0.85);
+    outline-offset: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sprite:focus-visible { outline: none; }
+  .sprite:hover::before,
+  .sprite:focus-visible::before,
+  .sprite.is-told::before { opacity: 1; }
+  /* On a phone the long labels (the weather, Coco's age) wrap instead of running off the screen. */
+  @media (max-width: 40rem) {
+    .room .thing::after,
+    .room .sprite::after { width: max-content; max-width: 15rem; white-space: normal; text-align: center; }
+  }
+  .room .sprite::after { left: calc(var(--hl-x, 0%) + var(--hl-w, 100%) / 2); bottom: calc(100% - var(--hl-y, 0%) + 6px); }
+  .sprite canvas { display: block; width: 100% !important; height: auto !important; image-rendering: pixelated; }
+  .sprite { line-height: 0; }
+
+  /* The label above (or below) whatever you're pointing at. */
+  .thing::after,
+  .sprite::after {
+    content: attr(data-label);
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    translate: -50% 0;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: oklch(0.15 0.01 60 / 0.92);
+    color: oklch(0.97 0 0);
+    font: 500 0.75rem/1.4 var(--font-mono);
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  [data-place^='below']::after { bottom: auto; top: calc(100% + 6px); }
+  [data-place$='start']::after { left: 0; translate: 0 0; }
+  [data-place$='end']::after { left: auto; right: 0; translate: 0 0; }
+  .thing:hover::after,
+  .thing:focus-visible::after,
+  .sprite:hover::after,
+  .sprite:focus-visible::after,
+  .is-told::after { opacity: 1; }
+
+  /* The balls sit nearer the front of the floor than Coco, so they pass in front of him. */
+  .coco { z-index: 1; }
+  .tball,
+  .sball { z-index: 2; }
+  /* ...and the dumbbell (copied over them by room.ts) is nearer still. */
+  .room :global(.front) { position: absolute; z-index: 2; height: auto; image-rendering: pixelated; pointer-events: none; }
+  /* Whatever you're pointing at comes to the top, so its label is never covered. */
+  .sprite:hover,
+  .sprite:focus-visible,
+  .sprite.is-told { z-index: 3; }
+
+  .shortcuts { margin: var(--s-4) 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .chip {
+    padding: var(--s-1) var(--s-3);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--step--1);
+    cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* The laptop: a tiny desktop with three apps. */
+  .desktop { display: flex; flex-wrap: wrap; gap: var(--s-5); padding: var(--s-5); border-radius: var(--radius); background: color-mix(in oklch, var(--accent) 10%, var(--surface)); }
+  .app {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+    width: 7.5rem;
+    padding: var(--s-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--step--1);
+    cursor: pointer;
+  }
+  .app:hover { border-color: var(--line); background: var(--bg); }
+  .app:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 22%; border: 1px solid var(--line); }
+  .icon svg { width: 2rem; height: 2rem; }
+  .icon.stock { background: oklch(0.25 0.03 250); }
+  .icon.stock path { fill: none; stroke: oklch(0.8 0.17 145); stroke-width: 1.6; }
+  .icon.game { background: oklch(0.45 0.1 145); }
+  .icon.game rect:nth-child(-n + 2) { fill: var(--coco-fur); }
+  .icon.game rect:last-child { fill: var(--squirrel); }
+  .icon.games { background: oklch(0.35 0.03 250); }
+  .icon.games path { fill: oklch(0.82 0.12 85); }
+  .app-window { display: grid; gap: var(--s-3); }
+  .desktop[hidden],
+  .app-window[hidden] { display: none; }
+  .back { justify-self: start; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--step--1); cursor: pointer; }
+  .back:hover { color: var(--text); }
+
+  /* Without JavaScript the panels are the content. */
+  .panels { display: grid; gap: var(--s-7); }
+  .fallback-title { font-size: var(--step-1); margin-bottom: var(--s-4); }
+  :global(.js) .panels { display: none; }
+
+  .room-dialog {
+    width: min(46rem, 100% - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    padding: var(--s-4) var(--s-5) var(--s-6);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 24px 64px oklch(0 0 0 / 0.3);
+  }
+  .room-dialog::backdrop { background: oklch(0 0 0 / 0.45); }
+  .room-dialog .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-4); }
+  .room-dialog h2 { font-size: var(--step-1); }
+  .room-dialog :global(.fallback-title) { display: none; }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .close:hover { color: var(--text); border-color: var(--line); }
+  .close svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+  /* Small screens: the room keeps a size you can tap, and you scroll across it. */
+  @media (max-width: 46rem) {
+    .frame { overflow-x: auto; overscroll-behavior-x: contain; }
+    .room { width: 44rem; }
+  }
+</style>
