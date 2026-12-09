@@ -15,11 +15,10 @@
  * kick are skipped (clicking still does something you can see: he's petted,
  * or the ball hops to its new spot).
  */
-import { ballGrid, drawGrid } from './coco-sprites';
 import { cocoAge, isCocoBirthday } from './coco';
 import { treat } from './coco-stock';
 import { announce } from './keys';
-import { BED, DUMBBELL_BOX, FETCH_TO, ROOM_H, ROOM_W, SOCCER_BALL, TENNIS_BALL, drawRoom, isDumbbell, drawSoccerBall, type TimeOfDay, type Weather } from './room-art';
+import { BED, DUMBBELL_BOX, FETCH_TO, ROOM_H, ROOM_W, SOCCER_BALL, TENNIS_BALL, drawRoom, isDumbbell, drawSoccerBall, drawTennisBall, type TimeOfDay, type Weather } from './room-art';
 import { createPlayer, reducedMotion } from './sprite-player';
 
 const TZ = 'America/Vancouver';
@@ -250,14 +249,8 @@ export function initRoom(root: HTMLElement): void {
   const tballCanvas = tball.querySelector('canvas')!;
   tballCanvas.width = 6;
   tballCanvas.height = 6;
-  const drawBall = () => {
-    const g = tballCanvas.getContext('2d')!;
-    g.clearRect(0, 0, 6, 6);
-    drawGrid(g, ballGrid(), { scale: 1, x: 1, y: 1 });
-  };
-  drawBall();
-  new MutationObserver(drawBall).observe(document.documentElement, { attributes: true });
-  const putBall = (x: number, y: number) => put(tball, x - 3, y - 5, 6);
+  drawTennisBall(tballCanvas.getContext('2d')!);
+  const putBall = (x: number, y: number) => put(tball, x - 3, y - 6, 6);
   putBall(TENNIS_BALL.x, TENNIS_BALL.y);
 
   // --- the soccer ball ---

@@ -519,18 +519,29 @@ function toPhosphor(g: Ctx): void {
   for (let y = 0; y < ROOM_H; y += 2) g.fillRect(0, y, ROOM_W, 1);
 }
 
-/** The soccer ball, 7×7, in one of two spins. */
+/** The soccer ball, 7×7, in one of two spins: lit from the top left, shaded at the bottom right. */
 export function drawSoccerBall(g: Ctx, spin: number): void {
   g.clearRect(0, 0, 7, 7);
-  const rows = ['..www..', '.wwwww.', 'wwwwwww', 'wwwwwww', 'wwwwwww', '.wwwww.', '..www..'];
-  rows.forEach((r, y) => [...r].forEach((c, x) => {
+  const frames = [
+    ['..hww..', '.hwkww.', 'hwkkkwg', 'kwwkwgk', 'wwwwggg', '.kgggk.', '..ggg..'],
+    ['..hkw..', '.hwwwg.', 'kwwwwgk', 'wwkkkgg', 'wwwkggg', '.wgggg.', '..gkg..'],
+  ];
+  const ink: Record<string, string> = { h: '#ffffff', w: C.white, g: C.lgrey, k: C.black };
+  frames[spin % 2]!.forEach((r, y) => [...r].forEach((c, x) => {
     if (c === '.') return;
-    g.fillStyle = C.white;
+    g.fillStyle = ink[c]!;
     g.fillRect(x, y, 1, 1);
   }));
-  const spots = spin % 2 ? [[3, 3], [1, 2], [5, 4], [4, 1], [2, 5]] : [[3, 2], [1, 4], [5, 2], [2, 1], [4, 5]];
-  g.fillStyle = C.black;
-  for (const [x, y] of spots) g.fillRect(x!, y!, 1, 1);
-  g.fillStyle = 'rgba(0,0,0,0.18)';
-  g.fillRect(1, 5, 5, 1);
+}
+
+/** The tennis ball, 4×4 (in a 6×6 canvas, sitting on its bottom row): felt with a white seam, shaded at the bottom right. */
+export function drawTennisBall(g: Ctx): void {
+  g.clearRect(0, 0, 6, 6);
+  const rows = ['.wy.', 'ywwy', 'yyyg', '.gg.'];
+  const ink: Record<string, string> = { y: '#c8d93a', w: C.white, g: '#9fb02a' };
+  rows.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c === '.') return;
+    g.fillStyle = ink[c]!;
+    g.fillRect(x + 1, y + 2, 1, 1);
+  }));
 }

@@ -291,9 +291,6 @@ const SQUIRREL = [
 const SQUIRREL_WAG = ['..RRRR.........', '.RrrrrR........', 'RrrrrrR........', 'RrrrrR....RR...', 'RrrrR....RrrR..', ...SQUIRREL.slice(5)];
 export const squirrelGrid = (wag: boolean): Grid => fromRows(wag ? SQUIRREL_WAG : SQUIRREL);
 
-/** A tennis ball, 4×4. */
-export const ballGrid = (): Grid => fromRows(['.yy.', 'yyyy', 'yyyy', '.yy.']);
-
 // ---------- drawing ----------
 let colorCache: Record<string, string> | null = null;
 let probe: HTMLElement | null = null;

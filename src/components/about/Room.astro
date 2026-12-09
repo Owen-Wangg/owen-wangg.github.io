@@ -238,6 +238,9 @@ const place = ([x, y, w]: readonly number[]) =>
   /* ...and the dumbbell (copied over them by room.ts) is nearer still. */
   .room :global(.front) { position: absolute; z-index: 2; height: auto; image-rendering: pixelated; pointer-events: none; }
   /* Whatever you're pointing at comes to the top, so its label is never covered. */
+  .thing:hover,
+  .thing:focus-visible,
+  .thing.is-told,
   .sprite:hover,
   .sprite:focus-visible,
   .sprite.is-told { z-index: 3; }
