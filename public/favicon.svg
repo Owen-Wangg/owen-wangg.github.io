@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
-    rect { fill: #221f19; } text { fill: #fbfaf7; }
-    @media (prefers-color-scheme: dark) { rect { fill: #e6e4e0; } text { fill: #13110f; } }
+    rect { fill: #221f19; } text { fill: #fbfaf7; } tspan { fill: #a0421d; }
+    @media (prefers-color-scheme: dark) { rect { fill: #2b2a2e; } text { fill: #f2efe8; } tspan { fill: #e08a5c; } }
   </style>
   <rect width="32" height="32" rx="6"/>
-  <text x="16" y="22" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" font-size="15" font-weight="600">ow</text>
+  <text x="16" y="22" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="20">o<tspan>w</tspan></text>
 </svg>
