@@ -80,8 +80,9 @@ export const publication = {
 export const skills: { group: string; items: string }[] = [
   { group: 'Languages', items: 'Python, TypeScript, JavaScript, Java, SQL, C/C++, SystemVerilog' },
   { group: 'AWS', items: 'CDK, Lambda, API Gateway, AppSync, Cognito, IAM, Bedrock, Bedrock AgentCore, DynamoDB, SQS, EventBridge, WAF' },
-  { group: 'Generative AI', items: 'RAG, MCP, Bedrock Knowledge Bases and Guardrails, LLM security' },
-  { group: 'Backend & DevOps', items: 'Node.js, PostgreSQL, Supabase, Drizzle, Docker, GitHub Actions' },
-  { group: 'Frontend & testing', items: 'React, Next.js, Vite, Vitest, Playwright, fast-check' },
+  { group: 'Generative AI', items: 'RAG, MCP, Gemini, Kiro, Bedrock Knowledge Bases and Guardrails, LLM security' },
+  { group: 'Backend & DevOps', items: 'Node.js, PostgreSQL, Supabase, Drizzle, OAuth 2.0, Docker, GitHub Actions, Vercel' },
+  { group: 'Frontend & testing', items: 'React, Next.js, Vite, Vitest, React Testing Library, Playwright, fast-check' },
   { group: 'Data & ML', items: 'Databricks, MLflow, scikit-learn, YOLOv8, ROS 2' },
+  { group: 'Hardware', items: 'FPGA, Quartus Prime, ModelSim' },
 ];

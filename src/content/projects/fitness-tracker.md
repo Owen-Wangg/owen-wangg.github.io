@@ -4,6 +4,7 @@ role: Built and deployed end to end
 outcome: A full-stack lifting log used by 20+ people, with per-user data isolation enforced in the database rather than the client.
 metrics: ["20+ users", "400+ tests", "Typed, linted, tested in CI"]
 tech: [TypeScript, React, Vite, Supabase, PostgreSQL, Vitest, GitHub Actions]
+skills: [React Testing Library, OAuth 2.0, Vercel]
 liveUrl: https://owen-fitness.vercel.app
 githubUrl: https://github.com/owen-wangg/FitnessTracker
 featured: true

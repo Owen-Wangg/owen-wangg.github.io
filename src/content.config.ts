@@ -14,6 +14,8 @@ const projects = defineCollection({
       /** Short, scannable proof points shown as badges (max 3). */
       metrics: z.array(z.string()).max(3).default([]),
       tech: z.array(z.string()).min(1),
+      /** Extra skills the project uses, for the skill filter only (not shown in its tech line). */
+      skills: z.array(z.string()).optional(),
       liveUrl: z.url().optional(),
       githubUrl: z.url().optional(),
       /** A demo video, e.g. a hackathon submission on YouTube. */

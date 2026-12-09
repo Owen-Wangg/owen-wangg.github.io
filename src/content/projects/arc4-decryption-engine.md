@@ -4,6 +4,7 @@ role: Architecture and RTL in SystemVerilog
 outcome: A 24-core ARC4 key-search engine on an FPGA that found the demo key in about 2 seconds on the board, down from about 35 seconds with my 2-core design.
 metrics: ["24 cores", "17.5× faster than 2 cores", "Fmax 92 MHz"]
 tech: [SystemVerilog, FPGA, DE1-SoC, Quartus Prime]
+skills: [ModelSim]
 githubUrl: https://github.com/owen-wangg/arc4-decryption-engine
 featured: true
 date: 2025-11-01

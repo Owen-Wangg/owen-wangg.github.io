@@ -12,10 +12,12 @@ import { experience, publication, skills } from '../data/experience';
 
 const { all, featured, more } = await orderedProjects();
 
-// Which projects list each skill in their tech, so a skill chip can highlight them.
+// Which projects list each skill in their tech (or extra skills), so a skill chip can filter to them.
 const skillAliases: Record<string, string[]> = { 'C/C++': ['C', 'C++'], SQL: ['PostgreSQL'] };
 const usedBy = (skill: string) =>
-  all.filter((p) => (skillAliases[skill] ?? [skill]).some((t) => p.data.tech.includes(t))).map((p) => p.id);
+  all
+    .filter((p) => (skillAliases[skill] ?? [skill]).some((t) => p.data.tech.includes(t) || p.data.skills?.includes(t)))
+    .map((p) => p.id);
 ---
 
 <Base>

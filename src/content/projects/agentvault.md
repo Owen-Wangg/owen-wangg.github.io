@@ -4,6 +4,7 @@ role: Solo build for the Kiroween hackathon
 outcome: A security proxy that checks every AI-agent payment and high-risk tool call against policy before it runs, with a public sandbox that makes a real testnet payment.
 metrics: ["1,600+ tests", "3 security reviews", "Live x402 testnet demo"]
 tech: [TypeScript, Next.js, Node.js, PostgreSQL, Drizzle, MCP, Gemini, Kiro, LLM security, Vitest, Playwright, fast-check]
+skills: [React, React Testing Library, Vercel]
 liveUrl: https://owen-agentvault.vercel.app
 githubUrl: https://github.com/owen-wangg/AgentVault
 videoUrl: https://youtu.be/j7hprB2rXec
