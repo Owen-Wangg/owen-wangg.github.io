@@ -27,3 +27,6 @@ resume/
 
 # private reference photos (never publish)
 src/assets/coco/
+
+# design samples kept for reference (not used by the site)
+src/assets/samples/
