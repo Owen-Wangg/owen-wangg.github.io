@@ -1,0 +1,72 @@
+---
+/**
+ * Coco, sitting, in pixel art. A static SVG is rendered at build time so he
+ * shows without JavaScript; the script swaps in an animated canvas. Click (or
+ * press Enter) to pet him.
+ */
+import { front, gridToSvg } from '../../lib/coco-sprites';
+
+const still = gridToSvg(front(), 'Coco, a red and white corgi with a light blue collar, sitting.');
+---
+
+<button type="button" class="pet" data-coco-pet aria-label="Pet Coco">
+  <span class="still" set:html={still} />
+  <canvas data-coco-portrait aria-hidden="true"></canvas>
+</button>
+
+<script>
+  import { isCocoBirthday } from '../../lib/coco';
+  import { treat } from '../../lib/coco-stock';
+  import { announce } from '../../lib/keys';
+  import { createPlayer } from '../../lib/sprite-player';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-coco-pet]');
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-coco-portrait]');
+  if (button && canvas) {
+    const hat = isCocoBirthday() || new URLSearchParams(location.search).has('birthday');
+    const player = createPlayer(canvas, { scale: 6, box: [24, 35], hat });
+    button.classList.add('is-live');
+    let lastAnnounce = 0;
+    const pet = (count: boolean) => {
+      player.play('petted', { once: true, then: 'idle' });
+      if (!count) return;
+      treat('pet');
+      if (performance.now() - lastAnnounce > 4000) {
+        announce('Coco loves that.');
+        lastAnnounce = performance.now();
+      }
+    };
+    button.addEventListener('click', () => pet(true));
+    button.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') pet(false);
+    });
+  }
+</script>
+
+<style>
+  .pet {
+    position: relative;
+    display: block;
+    width: calc(24 * 6px);
+    height: calc(35 * 6px);
+    margin-inline: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    cursor: pointer;
+  }
+  .pet:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+  .still,
+  canvas {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .still { display: block; width: calc(18 * 6px); line-height: 0; }
+  .still :global(svg) { display: block; width: 100%; height: auto; }
+  canvas { display: none; image-rendering: pixelated; }
+  .pet:global(.is-live) .still { display: none; }
+  .pet:global(.is-live) canvas { display: block; }
+</style>

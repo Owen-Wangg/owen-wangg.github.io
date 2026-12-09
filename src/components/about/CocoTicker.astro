@@ -1,0 +1,72 @@
+---
+/**
+ * $COCO, a joke stock that only goes up when someone is nice to Coco (see
+ * src/lib/coco-stock.ts). Hidden without JavaScript, since nothing can move it.
+ */
+---
+
+<div class="ticker" data-coco-ticker hidden>
+  <p class="quote">
+    <span class="sym">$COCO</span>
+    <strong data-coco-price>100.00</strong>
+    <span class="change" data-coco-change>▲ 0.00%</span>
+    <svg class="spark" viewBox="0 0 120 24" aria-hidden="true" preserveAspectRatio="none"><path data-coco-spark d="" /></svg>
+  </p>
+  <p class="fine">A joke stock: it only goes up when someone pets him. Not financial advice.</p>
+</div>
+
+<script>
+  import { history } from '../../lib/coco-stock';
+
+  const root = document.querySelector<HTMLElement>('[data-coco-ticker]');
+  if (root) {
+    const price = root.querySelector('[data-coco-price]')!;
+    const change = root.querySelector('[data-coco-change]')!;
+    const spark = root.querySelector('[data-coco-spark]')!;
+    const render = () => {
+      const h = history();
+      const first = 100;
+      const last = h[h.length - 1]!;
+      price.textContent = last.toFixed(2);
+      change.textContent = `▲ ${(((last - first) / first) * 100).toFixed(2)}%`;
+      // Stepped line, like a pixel chart.
+      const pts = h.length > 1 ? h : [first, first];
+      const lo = Math.min(...pts);
+      const hi = Math.max(...pts, lo + 1);
+      const sx = 120 / (pts.length - 1);
+      const y = (v: number) => 22 - ((v - lo) / (hi - lo)) * 20;
+      spark.setAttribute('d', pts.map((v, i) => `${i ? `H${(i * sx).toFixed(1)}V` : 'M0,'}${y(v).toFixed(1)}`).join(''));
+    };
+    render();
+    root.hidden = false;
+    window.addEventListener('coco:treat', () => {
+      render();
+      root.classList.remove('tick');
+      void root.offsetWidth;
+      root.classList.add('tick');
+    });
+  }
+</script>
+
+<style>
+  .ticker {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+  }
+  .quote { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); font-size: var(--step-0); }
+  .quote strong { font-size: var(--step-2); }
+  .sym { color: var(--muted); letter-spacing: 0.04em; }
+  .quote strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .change { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .spark { flex: 1 1 100%; min-width: 4rem; height: 5rem; }
+  .spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .fine { font-size: var(--step--1); color: var(--muted); }
+  @media (prefers-reduced-motion: no-preference) {
+    .ticker:global(.tick) strong { animation: up 0.6s var(--ease-out); }
+  }
+  @keyframes up { from { color: var(--accent); translate: 0 -2px; } }
+</style>
