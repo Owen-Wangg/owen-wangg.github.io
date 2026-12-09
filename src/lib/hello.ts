@@ -1,5 +1,6 @@
 /** A greeting for anyone who opens the browser console. */
 import { site } from '../site';
+import { cocoAscii } from './coco-ascii';
 
 const art = [
   '  ___                       __      __',
@@ -24,4 +25,7 @@ export function sayHello(): void {
     ].join('\n'),
     `${mono} line-height: 1.6;`,
   );
+  // Coco only says hi on the About page, where he lives.
+  if (/^\/about\/?$/.test(location.pathname))
+    console.log(`%c${cocoAscii}\n\n%cCoco says hi. In terminal mode, type: cat coco`, `${mono} color: #d9824f;`, `${mono} line-height: 1.6;`);
 }
