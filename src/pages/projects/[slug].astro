@@ -32,6 +32,8 @@ const toc = [
   ...(demo ? [{ id: 'demo', text: 'Interactive demo' }] : []),
 ];
 const year = date.getUTCFullYear();
+// The sidebar's column runs alongside the write-up, flow and demo rows (4 to 6), and no further.
+const sideEnd = (demo ? 6 : flow ? 5 : 4) + 1;
 ---
 
 <Base title={title} description={outcome} ogImage={`/og/${project.id}.png`} type="article">
@@ -45,7 +47,8 @@ const year = date.getUTCFullYear();
 
     <ProjectFigure project={project} eager standalone />
 
-    <aside class="side" aria-label="Project facts">
+    <aside class="side" aria-label="Project facts" style={`--side-end: ${sideEnd}`}>
+    <div class="side-inner">
     <dl class="facts">
       <div><dt>Role</dt><dd>{role}</dd></div>
       <div><dt>When</dt><dd class="num">{ongoing ? `${year} – now` : year}</dd></div>
@@ -82,6 +85,7 @@ const year = date.getUTCFullYear();
         </nav>
       )
     }
+    </div>
     </aside>
 
     <div class="body prose">
@@ -140,7 +144,7 @@ const year = date.getUTCFullYear();
     margin-left: -0.04em;
   }
   .lede { font-size: var(--step-1); line-height: 1.45; color: var(--muted); }
-  .side { display: grid; gap: var(--s-5); align-content: start; }
+  .side-inner { display: grid; gap: var(--s-5); align-content: start; }
   @media (min-width: 60rem) {
     .project {
       grid-template-columns: minmax(0, 1fr) 20rem;
@@ -148,7 +152,10 @@ const year = date.getUTCFullYear();
     }
     .back, .intro, .project > :global(.fig) { grid-column: 1 / -1; }
     .body { grid-column: 1; grid-row: 4; }
-    .side { grid-column: 2; grid-row: 4; position: sticky; top: var(--s-6); }
+    /* The aside spans the rows beside it, and the sticky box inside it can only travel
+       within the aside, so it stops above the previous / next links instead of covering them. */
+    .side { grid-column: 2; grid-row: 4 / var(--side-end, 5); }
+    .side-inner { position: sticky; top: var(--s-6); }
     .flow-slot { grid-column: 1; grid-row: 5; }
     .demo-slot { grid-column: 1; grid-row: 6; }
     .facts div { grid-template-columns: 1fr; gap: var(--s-1); }
