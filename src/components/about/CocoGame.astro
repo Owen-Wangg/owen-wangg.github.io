@@ -1,0 +1,149 @@
+---
+/**
+ * The Coco vs. Squirrel dialog. Anything with [data-game-open] opens it (the
+ * computer in the room does); the game code (src/lib/coco-game.ts) loads the
+ * first time.
+ */
+---
+
+<dialog class="game" data-game aria-labelledby="game-title">
+  <div class="game-head">
+    <h2 id="game-title">Coco vs. Squirrel</h2>
+    <button type="button" class="close" data-game-close aria-label="Close the game">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+    </button>
+  </div>
+  <div class="board">
+    <canvas data-game-canvas tabindex="-1" role="img" aria-label="The game board: Coco chasing a squirrel around a grid."></canvas>
+    <div class="overlay" data-game-overlay>
+      <p data-game-msg></p>
+      <button type="button" class="btn btn--primary" data-game-start>Start</button>
+    </div>
+  </div>
+  <p class="score">
+    <span>Squirrels <strong data-game-score>0</strong></span>
+    <span>Best <strong data-game-best>0</strong></span>
+  </p>
+  <div class="pad" aria-label="Direction buttons" role="group">
+    <button type="button" data-game-dir="up" aria-label="Up">↑</button>
+    <button type="button" data-game-dir="left" aria-label="Left">←</button>
+    <button type="button" data-game-dir="down" aria-label="Down">↓</button>
+    <button type="button" data-game-dir="right" aria-label="Right">→</button>
+  </div>
+  <p class="hint meta">Arrow keys or WASD to run · Space to pause · Esc to close</p>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-game]');
+  if (dialog && typeof dialog.showModal === 'function') {
+    let game: { open: () => void } | undefined;
+    let opener: HTMLElement | null = null;
+    document.addEventListener('click', async (e) => {
+      const el = (e.target as Element).closest<HTMLElement>('[data-game-open]');
+      if (!el) return;
+      opener = el;
+      if (!game) {
+        const { initCocoGame } = await import('../../lib/coco-game');
+        game = initCocoGame(dialog);
+      }
+      game.open();
+    });
+    dialog.querySelector('[data-game-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    // Back to whatever opened it, or where it says to go (if it was inside a dialog that's now closed).
+    dialog.addEventListener('close', () => {
+      const back = opener?.dataset.gameReturn;
+      (back ? document.querySelector<HTMLElement>(back) : opener)?.focus();
+    });
+  }
+</script>
+
+<style>
+  .game {
+    width: min(34rem, 100% - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    padding: var(--s-4) var(--s-5) var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 24px 64px oklch(0 0 0 / 0.3);
+  }
+  .game::backdrop { background: oklch(0 0 0 / 0.45); }
+  .game[open] { display: grid; gap: var(--s-3); }
+  .game-head { display: flex; align-items: center; justify-content: space-between; }
+  .game-head h2 { font-size: var(--step-1); }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .close:hover { color: var(--text); border-color: var(--line); }
+  .close svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .board { position: relative; }
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 20 / 14;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    touch-action: none;
+  }
+  canvas:focus { outline: none; }
+  .overlay {
+    position: absolute;
+    inset: 1px;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--s-4);
+    padding: var(--s-5);
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--bg) 82%, transparent);
+    text-align: center;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay p { max-width: 26ch; font-size: var(--step-0); }
+  .score {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .score strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: var(--s-1); }
+  .pad {
+    display: none;
+    grid-template-columns: repeat(3, 3.25rem);
+    grid-template-areas: '. up .' 'left down right';
+    gap: var(--s-2);
+    justify-content: center;
+  }
+  .pad button {
+    height: 3rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1.1rem;
+    touch-action: manipulation;
+  }
+  .pad [data-game-dir='up'] { grid-area: up; }
+  .pad [data-game-dir='left'] { grid-area: left; }
+  .pad [data-game-dir='down'] { grid-area: down; }
+  .pad [data-game-dir='right'] { grid-area: right; }
+  /* Touch screens get buttons instead of the keyboard hint. */
+  @media (pointer: coarse) {
+    .pad { display: grid; }
+    .hint { display: none; }
+  }
+</style>
