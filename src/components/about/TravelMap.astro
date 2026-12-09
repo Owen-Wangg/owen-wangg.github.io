@@ -1,0 +1,170 @@
+---
+/**
+ * World map of the places Owen has visited, drawn at build time from Natural
+ * Earth (world-atlas, 110m). Every place gets the same dot, so small ones like
+ * Hong Kong are as visible as Canada; places with their own shape are tinted.
+ */
+import { geoArea, geoCentroid, geoDistance, geoNaturalEarth1, geoPath } from 'd3-geo';
+import { feature } from 'topojson-client';
+import type { Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from 'geojson';
+import type { Topology, GeometryCollection } from 'topojson-specification';
+import world110 from 'world-atlas/countries-110m.json';
+import { home, places } from '../../data/about';
+
+const W = 640;
+const H = 320;
+const topo = world110 as unknown as Topology<{ countries: GeometryCollection }>;
+const all = feature(topo, topo.objects.countries) as FeatureCollection<Geometry>;
+// Antarctica only takes up space.
+const land: FeatureCollection<Geometry> = { ...all, features: all.features.filter((f) => f.id !== '010') };
+const projection = geoNaturalEarth1().fitExtent([[4, 4], [W - 4, H - 4]], land);
+const path = geoPath(projection);
+const visited = new Set(places.map((p) => p.id).filter(Boolean));
+const f1 = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * Tint only the part of a country near its main landmass, so a visit to France
+ * doesn't light up French Guiana, or a US trip Hawaii. Parts more than ~43° of
+ * arc from the largest polygon stay untinted (Alaska, at ~31°, stays tinted).
+ */
+const FAR = 0.75;
+function splitOverseas(f: Feature<Geometry>): { home: Feature<Geometry>; away?: Feature<Geometry> } {
+  if (f.geometry.type !== 'MultiPolygon') return { home: f };
+  const parts = (f.geometry as MultiPolygon).coordinates.map((c) => ({ type: 'Polygon', coordinates: c }) as Polygon);
+  const main = parts.reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a));
+  const anchor = geoCentroid(main);
+  const isHome = (p: Polygon) => geoDistance(geoCentroid(p), anchor) <= FAR;
+  const asFeature = (ps: Polygon[]): Feature<Geometry> => ({
+    ...f,
+    geometry: { type: 'MultiPolygon', coordinates: ps.map((p) => p.coordinates) },
+  });
+  const away = parts.filter((p) => !isHome(p));
+  return { home: asFeature(parts.filter(isHome)), away: away.length ? asFeature(away) : undefined };
+}
+
+const countries = land.features.flatMap((f) => {
+  if (!visited.has(String(f.id))) return [{ d: path(f) ?? '', visited: false }];
+  const { home, away } = splitOverseas(f);
+  return [{ d: path(home) ?? '', visited: true }, ...(away ? [{ d: path(away) ?? '', visited: false }] : [])];
+});
+const dots = places.map((p) => {
+  const [x, y] = projection(p.at)!;
+  return { name: p.name, x: f1(x), y: f1(y) };
+});
+
+/**
+ * Flight paths from home (Calgary) to every place, drawn as arcs that bow
+ * upward; the arc height grows with distance. Canada is home, so it has none.
+ */
+const [hx, hy] = projection(home)!.map(f1) as [number, number];
+const arcs = dots
+  .filter((d) => d.name !== 'Canada')
+  .map((d) => {
+    const dx = d.x - hx;
+    const dy = d.y - hy;
+    const len = Math.hypot(dx, dy);
+    const lift = Math.min(90, len * 0.3);
+    // Control point: the midpoint, pushed perpendicular to the line, upward.
+    let nx = -dy / len;
+    let ny = dx / len;
+    if (ny > 0) [nx, ny] = [-nx, -ny];
+    const cx = f1((hx + d.x) / 2 + nx * lift);
+    const cy = f1((hy + d.y) / 2 + ny * lift);
+    return `M${hx},${hy}Q${cx},${cy} ${d.x},${d.y}`;
+  });
+---
+
+<figure class="travel">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="travel-title">
+    <title id="travel-title">World map with a dot on each place Owen has visited: {places.map((p) => p.name).join(', ')}.</title>
+    <g class="countries">
+      {countries.map((c) => <path class:list={{ visited: c.visited }} d={c.d} />)}
+    </g>
+    <g class="arcs" data-draw>
+      {arcs.map((d, i) => <path d={d} pathLength="1" style={`--i: ${i}`} />)}
+      <circle class="home" cx={hx} cy={hy} r="2.4" />
+    </g>
+    <g class="dots" data-draw>
+      {dots.map((d, i) => (
+        <g style={`--i: ${i}`}>
+          <circle class="dot" cx={d.x} cy={d.y} r="3.6"><title>{d.name}</title></circle>
+        </g>
+      ))}
+    </g>
+  </svg>
+  <figcaption>
+    <p class="count"><strong data-count-up={places.length}>{places.length}</strong> places so far</p>
+    <ul class="names">
+      {places.map((p) => <li>{p.name}</li>)}
+    </ul>
+  </figcaption>
+</figure>
+
+<style>
+  .travel { margin: 0; display: grid; gap: var(--s-4); }
+  svg { display: block; width: 100%; height: auto; }
+  .countries path { fill: var(--surface); stroke: var(--line); stroke-width: 0.6; stroke-linejoin: round; }
+  .countries path.visited { fill: color-mix(in oklch, var(--accent) 22%, var(--surface)); stroke: color-mix(in oklch, var(--accent) 45%, var(--line)); }
+  .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 1.5; }
+  .count { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+  .count strong { color: var(--text); font-weight: 600; }
+  .names {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+  .names li + li::before { content: '·'; margin-right: var(--s-3); color: var(--muted); }
+
+  .arcs path { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 0.012 0.008; opacity: 0.55; }
+  .home { fill: var(--text); stroke: var(--bg); stroke-width: 1.2; }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .arcs path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+    :global(.js) .arcs:global(.is-drawn) path {
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 1.1s var(--ease-out);
+      transition-delay: calc(var(--i) * 90ms);
+    }
+    /* Once flown, settle into a dotted route. */
+    :global(.js) .arcs:global(.is-drawn.is-settled) path { stroke-dasharray: 0.012 0.008; transition: none; }
+  }
+
+  /* Dots drop in one after another. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .dots g { opacity: 0; transform: translateY(-6px); transform-box: fill-box; }
+    :global(.js) .dots:global(.is-drawn) g {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.4s ease, transform 0.5s var(--ease-out);
+      transition-delay: calc(var(--i) * 90ms);
+    }
+  }
+</style>
+
+<script>
+  // Count up to the number of places when the map scrolls into view.
+  const el = document.querySelector<HTMLElement>('[data-count-up]');
+  const arcs = document.querySelector<SVGGElement>('.arcs');
+  if (el && arcs && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const to = Number(el.dataset.countUp);
+    el.textContent = '0';
+    new MutationObserver((_, obs) => {
+      if (!arcs.classList.contains('is-drawn')) return;
+      obs.disconnect();
+      const start = performance.now();
+      const dur = 1400;
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / dur);
+        el.textContent = String(Math.round(to * (1 - (1 - t) ** 3)));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      const n = arcs.querySelectorAll('path').length;
+      window.setTimeout(() => arcs.classList.add('is-settled'), 1100 + n * 90);
+    }).observe(arcs, { attributes: true, attributeFilter: ['class'] });
+  }
+</script>
