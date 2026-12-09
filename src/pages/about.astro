@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import Portrait from '../components/Portrait.astro';
+import CocoGame from '../components/about/CocoGame.astro';
+import CocoPortrait from '../components/about/CocoPortrait.astro';
+import LaneDivider from '../components/about/LaneDivider.astro';
+import LifeWalk from '../components/about/LifeWalk.astro';
+import Room from '../components/about/Room.astro';
+import SwimProgress from '../components/about/SwimProgress.astro';
+import { site } from '../site';
+
+const foodRec = `mailto:${site.email}?subject=${encodeURIComponent('A food recommendation for Owen')}`;
+---
+
+<Base
+  title="About"
+  description={`About ${site.name}: raised in Calgary, studying Computer Engineering at UBC in Vancouver. Former club swimmer, gym regular, and Coco the corgi's human.`}
+  ogImage="/og/about.png"
+>
+  <SwimProgress />
+  <div class="container about">
+    <header class="intro">
+      <div class="intro-text prose">
+        <p class="meta">About</p>
+        <h1>Hi, I’m Owen.</h1>
+        <p class="lede">
+          I grew up in Calgary and moved to Vancouver in 2023 for Computer Engineering at UBC. Outside of school I’m at the
+          gym, travelling, or listening to music. I swam competitively for a few years and gamed a lot as a kid; you’ll find
+          both further down, along with Coco.
+        </p>
+      </div>
+      <div class="intro-photo"><Portrait /></div>
+    </header>
+
+    <LaneDivider />
+
+    <section class="coco-section" aria-labelledby="coco-title">
+      <figure class="coco-figure">
+        <CocoPortrait />
+        <figcaption class="chip-line">
+          <span>COCO · rev 2021.10.07</span>
+          <span data-coco-uptime>corgi</span>
+        </figcaption>
+      </figure>
+      <div class="coco-text prose">
+        <h2 id="coco-title">Meet Coco</h2>
+        <p>
+          Then there’s Coco, my corgi, born October 7, 2021. He doesn’t know much about computers, but he’s very supportive.
+        </p>
+        <p class="visually-hidden" data-coco-age></p>
+      </div>
+    </section>
+
+    <LifeWalk />
+
+    <Room />
+    <CocoGame />
+
+    <LaneDivider />
+
+    <section class="closing prose" aria-label="Say hi">
+      <p>
+        I like meeting new people, and I’ll eat anything. <a href={foodRec}><strong>Tell me where to go.</strong></a>
+      </p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { cocoAge, isCocoBirthday } from '../lib/coco';
+  import { initDrawOnScroll } from '../lib/draw-on-scroll';
+  import { announce } from '../lib/keys';
+
+  initDrawOnScroll();
+
+  // Coco's uptime, in his chip-label style, plus a sentence for screen readers.
+  const { years, months, days } = cocoAge();
+  const uptime = document.querySelector('[data-coco-uptime]');
+  if (uptime) uptime.textContent = `uptime ${years}y ${months}m ${days}d`;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const age = document.querySelector('[data-coco-age]');
+  if (age) age.textContent = `Coco is ${plural(years, 'year')}, ${plural(months, 'month')} and ${plural(days, 'day')} old.`;
+
+  // October 7: party hat on, and a toast. ?birthday previews it any day.
+  if (isCocoBirthday() || new URLSearchParams(location.search).has('birthday')) {
+    const msg = `Happy birthday, Coco! He’s ${years} today.`;
+    const el = document.createElement('p');
+    el.className = 'retro-toast';
+    el.setAttribute('aria-hidden', 'true');
+    el.textContent = msg;
+    document.body.append(el);
+    announce(msg);
+    window.setTimeout(() => el.remove(), 4000);
+  }
+</script>
+
+<style>
+  .about { padding-block: var(--s-8) var(--s-9); }
+
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13rem;
+    gap: var(--s-7);
+    align-items: center;
+  }
+  .intro h1 { font-size: var(--step-3); letter-spacing: -0.015em; margin-block: var(--s-2) var(--s-4); }
+  .lede { font-size: var(--step-1); line-height: 1.55; }
+
+  .coco-section {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    gap: var(--s-7);
+    align-items: center;
+  }
+  .coco-figure { margin: 0; display: grid; gap: var(--s-3); }
+  .coco-text h2 { font-size: var(--step-2); margin-bottom: var(--s-3); }
+  .chip-line {
+    display: grid;
+    justify-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .closing p { font-size: var(--step-1); }
+
+  @media (max-width: 46rem) {
+    .intro { grid-template-columns: 1fr; gap: var(--s-5); }
+    .intro-photo { order: -1; width: 9rem; }
+    .coco-section { grid-template-columns: 1fr; gap: var(--s-5); }
+    .coco-figure { max-width: 15rem; justify-self: center; }
+  }
+
+</style>

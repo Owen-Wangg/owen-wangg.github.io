@@ -31,6 +31,10 @@ export const getStaticPaths = (async () => {
       params: { slug: 'contact' },
       props: { kicker: 'Contact', title: site.name, body: 'Looking for software engineering internships. Email, LinkedIn, GitHub and resume.', footer: 'owen-wangg.github.io/contact' },
     },
+    {
+      params: { slug: 'about' },
+      props: { kicker: 'About', title: site.name, body: 'Raised in Calgary, studying Computer Engineering at UBC. Former club swimmer, gym regular, and Coco the corgi’s human.', footer: 'owen-wangg.github.io/about' },
+    },
     ...projects.map((p) => ({
       params: { slug: p.id },
       props: {

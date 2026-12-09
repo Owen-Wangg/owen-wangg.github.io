@@ -1,0 +1,21 @@
+---
+/** A swim-lane rope as a section divider. It pulls across on scroll. */
+---
+
+<div class="lane" role="presentation" data-draw></div>
+
+<style>
+  .lane {
+    height: 10px;
+    margin-block: var(--s-8);
+    /* Floats alternate accent and muted, strung on a hairline. */
+    background:
+      radial-gradient(circle, var(--accent) 0 2.6px, transparent 3.2px) 0 50% / 28px 10px repeat-x,
+      radial-gradient(circle, var(--muted) 0 2.6px, transparent 3.2px) 14px 50% / 28px 10px repeat-x,
+      linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .lane { clip-path: inset(0 100% 0 0); }
+    :global(.js) .lane:global(.is-drawn) { clip-path: inset(0 0 0 0); transition: clip-path 1.2s var(--ease-out); }
+  }
+</style>
