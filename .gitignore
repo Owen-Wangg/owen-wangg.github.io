@@ -24,3 +24,6 @@ research/
 # master resume source (contains phone number; never publish)
 resume/
 .map-cache/
+
+# private reference photos (never publish)
+src/assets/coco/
