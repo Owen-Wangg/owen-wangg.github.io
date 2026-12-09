@@ -53,8 +53,10 @@ const qr = (
       <figure class="qr">
         <div class="qr-code" set:html={qr} />
         <figcaption>
-          <strong>On a laptop?</strong>
-          <span>Scan to open {site.url.replace('https://', '')} on your phone.</span>
+          <strong class="on-desktop">On a laptop?</strong>
+          <span class="on-desktop">Scan to open {site.url.replace('https://', '')} on your phone.</span>
+          <strong class="on-phone">Scan to open my site</strong>
+          <span class="on-phone">{site.url.replace('https://', '')}</span>
         </figcaption>
       </figure>
     </section>
@@ -104,9 +106,26 @@ const qr = (
   .qr-code :global(svg) { width: 100%; height: auto; }
   .qr figcaption { display: grid; gap: var(--s-1); font-size: var(--step--1); color: var(--muted); }
   .qr strong { color: var(--text); font-weight: 600; }
-  /* Already on a phone: nothing to scan. */
+  .on-phone { display: none; }
+  /* On a phone the code is for showing to someone in person: big, near the top. */
   @media (max-width: 40rem), (hover: none) and (pointer: coarse) {
-    .qr { display: none; }
+    .contact > * { order: 2; }
+    .contact > h1,
+    .contact > .lede { order: 0; }
+    .contact > .qr { order: 1; }
+    .qr {
+      flex-direction: column;
+      gap: var(--s-3);
+      padding: var(--s-5);
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius) * 2);
+      background: var(--surface);
+      text-align: center;
+    }
+    .qr-code { width: min(15rem, 70vw); padding: var(--s-2); }
+    .on-desktop { display: none; }
+    .on-phone { display: block; }
+    .qr figcaption span { font-family: var(--font-mono); }
   }
   .tz { display: grid; gap: var(--s-1); }
   .tz-you { color: var(--muted); font-size: var(--step--1); }
