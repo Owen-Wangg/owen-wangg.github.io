@@ -31,7 +31,7 @@ const {
 const fullTitle = title ? `${title} | ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Bump when the preview images change: LinkedIn and others cache them by URL.
-const OG_VERSION = '2';
+const OG_VERSION = '3';
 const ogUrl = new URL(`${ogImage}?v=${OG_VERSION}`, Astro.site);
 
 const personLd = {

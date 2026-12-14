@@ -1,4 +1,4 @@
-# owen-wangg.github.io
+# wangy.ca
 
 Personal portfolio. Astro 7 + TypeScript (strict), static, deployed to GitHub Pages.
 
@@ -39,3 +39,19 @@ The home-page map zooms from Canada to the UBC campus. Canada and southwest BC u
 
 The workflow fails on purpose if `public/resume.pdf` is missing, so the Resume link is never broken.
 
+
+## Custom domain
+
+The site is served at **wangy.ca**; `owen-wangg.github.io` and `www.wangy.ca` redirect there.
+
+- **Registrar and DNS:** Cloudflare. Every record is **DNS only** (grey cloud), never proxied, or GitHub can't issue the HTTPS certificate.
+
+  | Type | Name | Value |
+  |---|---|---|
+  | A | `@` | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (one record each) |
+  | AAAA | `@` | `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153` (one record each) |
+  | CNAME | `www` | `owen-wangg.github.io` |
+  | TXT | `_github-pages-challenge-Owen-Wangg` | Verification code from GitHub (account **Settings → Pages → Verified domains**) |
+
+- **GitHub:** repo **Settings → Pages → Custom domain** is `wangy.ca`, with **Enforce HTTPS** on. No `CNAME` file is needed, because the site deploys through GitHub Actions.
+- **In the code:** the domain is set in `site` in `astro.config.mjs` and `url` in `src/site.ts`, and appears in the preview-image footers in `src/pages/og/[slug].png.ts` and the resume links in `resume/*.tex`. Change all of them together if the domain ever changes.

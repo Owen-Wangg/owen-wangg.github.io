@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  site: 'https://owen-wangg.github.io',
+  site: 'https://wangy.ca',
   // Keep whitespace between inline elements predictable (Astro 7 defaults to 'jsx').
   compressHTML: true,
   trailingSlash: 'ignore',

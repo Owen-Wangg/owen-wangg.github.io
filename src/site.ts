@@ -4,7 +4,7 @@
  */
 export const site = {
   name: 'Owen Wang',
-  url: 'https://owen-wangg.github.io',
+  url: 'https://wangy.ca',
   location: 'Vancouver, BC',
   email: 'owenwang26@gmail.com',
   /** Drop a new PDF at public/resume.pdf to update it. */

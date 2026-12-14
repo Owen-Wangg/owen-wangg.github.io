@@ -25,15 +25,15 @@ export const getStaticPaths = (async () => {
   const pages: { params: { slug: string }; props: Card }[] = [
     {
       params: { slug: 'index' },
-      props: { kicker: site.location, title: site.name, body: site.tagline, footer: 'owen-wangg.github.io' },
+      props: { kicker: site.location, title: site.name, body: site.tagline, footer: 'wangy.ca' },
     },
     {
       params: { slug: 'contact' },
-      props: { kicker: 'Contact', title: site.name, body: 'Looking for software engineering internships. Email, LinkedIn, GitHub and resume.', footer: 'owen-wangg.github.io/contact' },
+      props: { kicker: 'Contact', title: site.name, body: 'Looking for software engineering internships. Email, LinkedIn, GitHub and resume.', footer: 'wangy.ca/contact' },
     },
     {
       params: { slug: 'about' },
-      props: { kicker: 'About', title: site.name, body: 'Raised in Calgary, studying Computer Engineering at UBC. Former club swimmer, gym regular, and Coco the corgi’s human.', footer: 'owen-wangg.github.io/about' },
+      props: { kicker: 'About', title: site.name, body: 'Raised in Calgary, studying Computer Engineering at UBC. Former club swimmer, gym regular, and Coco the corgi’s human.', footer: 'wangy.ca/about' },
     },
     ...projects.map((p) => ({
       params: { slug: p.id },
@@ -41,7 +41,7 @@ export const getStaticPaths = (async () => {
         kicker: p.data.metrics.slice(0, 2).join('  ·  ') || p.data.tech.slice(0, 3).join('  ·  '),
         title: p.data.title,
         body: p.data.outcome,
-        footer: `${site.name}  ·  owen-wangg.github.io`,
+        footer: `${site.name}  ·  wangy.ca`,
       },
     })),
   ];
