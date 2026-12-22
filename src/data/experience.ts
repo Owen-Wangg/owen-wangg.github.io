@@ -11,8 +11,8 @@ export interface Role {
 }
 
 /**
- * Sourced from the master resume. CIC work stays summarized (no project
- * names or links) until Owen confirms otherwise.
+ * Sourced from the master resume and checked against the repos. CHIP is named
+ * (Owen confirmed) but never its client; the other CIC apps stay unnamed.
  */
 export const experience: Role[] = [
   {
@@ -23,11 +23,13 @@ export const experience: Role[] = [
     start: 'Sep 2026',
     end: 'Present',
     points: [
-      'Developed 3 generative AI prototypes for university stakeholders (490+ commits) with AWS Solutions Architects. One is now being piloted in first-year Science programs.',
+      'Co-developing CHIP (Customer Handling and Interaction Practice), a generative AI training platform where front-line advisors practise text and voice conversations with AI personas and get a debrief scored by an LLM judge (Amazon Bedrock, Nova Sonic, AWS CDK).',
+      'Built escalations that fire mid-conversation in text and voice sessions, required and never-do rubric rules checked by the LLM judge, and scenario assignment; wrote 20 database migrations and 570+ tests.',
+      'Security-reviewed and hardened 3 generative AI apps built with AWS Solutions Architects (490+ commits). One is now being piloted in first-year Science programs.',
       'Blocked prompt-injection attacks on RAG chat and LLM-graded assessments by treating retrieved content and user input as untrusted data.',
-      'Enforced role-based access and per-user rate limits across REST and WebSocket APIs, made daily LLM quota charging atomic, added idempotent EventBridge handlers and made the audit log append-only.',
+      'Enforced role-based access and per-user rate limits across REST and WebSocket APIs, closed a path that let Bedrock calls bypass consent and daily quotas, and made LLM quota charging atomic.',
       'Hardened AWS CDK infrastructure: least-privilege IAM, WAF rate limiting, SQS dead-letter queues, DynamoDB point-in-time recovery and daily AWS Backup.',
-      'Demoed the prototypes to higher-education leaders at HESA’s AI-cademy 2026.',
+      'Demoed the apps to higher-education leaders at HESA’s AI-cademy 2026.',
     ],
     press: [
       { label: 'CIC showcase write-up', href: 'https://cic.ubc.ca/2026/11/25/student-voices-real-world-solutions-inside-the-cic-showcase/' },
@@ -41,8 +43,9 @@ export const experience: Role[] = [
     start: 'May 2026',
     end: 'Aug 2026',
     points: [
-      'Co-authored ForeACT, published at ACM/IEEE MODELS 2026 (Tools & Demos).',
+      'Co-authored ForeACT, published at ACM/IEEE MODELS 2026 (Tools & Demos): added dynamic variance and volatility thresholds to its decision matrix and linked the matrix to decision policies.',
       'Built ARIMA and Prophet forecasting models for aviation activity and revenue, used by the Finance team for fiscal-year budgeting.',
+      'Built the variance and volatility module of the team’s forecast-analysis dashboard (React, TypeScript, Flask), combining historical, economic and scenario volatility into a weighted decision matrix.',
       'Automated SQL data-cleaning pipelines on Azure Databricks and tracked models and experiments in MLflow.',
       'Presented forecasting results to leadership and the Finance team.',
     ],
@@ -79,10 +82,11 @@ export const publication = {
 
 export const skills: { group: string; items: string }[] = [
   { group: 'Languages', items: 'Python, TypeScript, JavaScript, Java, SQL, C/C++, SystemVerilog' },
-  { group: 'AWS', items: 'CDK, Lambda, API Gateway, AppSync, Cognito, IAM, Bedrock, Bedrock AgentCore, DynamoDB, SQS, EventBridge, WAF' },
-  { group: 'Generative AI', items: 'RAG, MCP, Gemini, Kiro, Bedrock Knowledge Bases and Guardrails, LLM security' },
-  { group: 'Backend & DevOps', items: 'Node.js, PostgreSQL, Supabase, Drizzle, OAuth 2.0, Docker, GitHub Actions, Vercel' },
-  { group: 'Frontend & testing', items: 'React, Next.js, Vite, Vitest, React Testing Library, Playwright, fast-check' },
-  { group: 'Data & ML', items: 'Databricks, MLflow, scikit-learn, YOLOv8, ROS 2' },
+  { group: 'AWS', items: 'CDK, CloudFormation, Lambda, API Gateway, AppSync, Cognito, IAM, Bedrock, Bedrock AgentCore, DynamoDB, RDS, S3, SQS, EventBridge, WAF' },
+  { group: 'Generative AI', items: 'RAG, MCP, Claude Code, Kiro, Gemini, Nova Sonic, Bedrock Knowledge Bases and Guardrails, LLM security' },
+  { group: 'Backend & DevOps', items: 'Node.js, Flask, PostgreSQL, SQLite, Supabase, Drizzle, OAuth 2.0, Docker, GitHub Actions, Vercel' },
+  { group: 'Frontend & testing', items: 'React, Next.js, Vite, Astro, Vitest, React Testing Library, Playwright, fast-check, pytest' },
+  { group: 'Data & ML', items: 'Databricks, MLflow, scikit-learn, statsmodels, Prophet, ONNX Runtime, YOLOv8, ROS 2' },
+  { group: 'Audio', items: 'JUCE 8, Tracktion Engine, CMake' },
   { group: 'Hardware', items: 'FPGA, Quartus Prime, ModelSim' },
 ];
