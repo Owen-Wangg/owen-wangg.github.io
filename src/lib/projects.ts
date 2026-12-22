@@ -3,7 +3,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 type Project = CollectionEntry<'projects'>;
 
 // Software first for SWE roles, then hardware.
-const order = ['agentvault', 'nightshift', 'fitness-tracker', 'arc4-decryption-engine', 'f1tenth-autonomous-car'];
+const order = ['nightshift', 'agentvault', 'fitness-tracker', 'arc4-decryption-engine', 'f1tenth-autonomous-car'];
 const rank = (id: string) => (order.indexOf(id) === -1 ? order.length : order.indexOf(id));
 
 /** Projects in the order the home page shows them: featured first, then the rest by date. */
