@@ -195,6 +195,14 @@ const sideEnd = (demo ? 6 : flow ? 5 : 4) + 1;
   .body :global(li::marker) { color: var(--muted); }
   .body :global(strong) { font-weight: 600; }
   .body :global(a) { text-decoration-color: var(--accent); }
+  .body :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-top: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
 
   /* On this page (desktop only: on phones the sections are a short scroll apart) */
   .toc { display: none; }
