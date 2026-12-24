@@ -15,7 +15,7 @@ coverAlt: "Sondera Studio's main window with its sample song open: an intro, ver
 
 A desktop digital audio workstation for people who sing over beats, built in C++20 on JUCE 8 and Tracktion Engine: about 113,000 lines across 459 source files, 143 of them DSP. Songs are recorded, processed and exported on your own computer and are never uploaded.
 
-It started as SonoraStudio, a tool for my own recordings, and I'm now getting it ready for a public beta. The repository is private, so there is no code link.
+It started as a tool for my own recordings, and I'm now getting it ready for a public beta. The repository is private, so there is no code link.
 
 ## Vocal DSP
 
