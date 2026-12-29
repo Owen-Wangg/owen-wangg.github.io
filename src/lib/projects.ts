@@ -2,8 +2,8 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 
 type Project = CollectionEntry<'projects'>;
 
-// Sondera Studio leads, then software for SWE roles, then hardware.
-const order = ['sonderastudio', 'nightshift', 'agentvault', 'fitness-tracker', 'arc4-decryption-engine', 'f1tenth-autonomous-car'];
+// The newest solo builds lead, then software for SWE roles, then hardware.
+const order = ['sonderastudio', 'edgeplay', 'nightshift', 'agentvault', 'fitness-tracker', 'arc4-decryption-engine', 'f1tenth-autonomous-car'];
 const rank = (id: string) => (order.indexOf(id) === -1 ? order.length : order.indexOf(id));
 
 /** Projects in the order the home page shows them: featured first, then the rest by date. */

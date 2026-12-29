@@ -29,7 +29,7 @@ const projects = defineCollection({
       cover: image().optional(),
       coverAlt: z.string().optional(),
       /** A hand-built diagram component, used when there's no screenshot. */
-      diagram: z.enum(['arc4', 'f1tenth', 'fitness']).optional(),
+      diagram: z.enum(['arc4', 'edgeplay', 'f1tenth', 'fitness']).optional(),
       /** An animated architecture diagram shown after the write-up. */
       flow: z.enum(['agentvault']).optional(),
       /** An interactive in-browser demo shown after the write-up. */

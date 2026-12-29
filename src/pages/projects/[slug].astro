@@ -195,6 +195,26 @@ const sideEnd = (demo ? 6 : flow ? 5 : 4) + 1;
   .body :global(li::marker) { color: var(--muted); }
   .body :global(strong) { font-weight: 600; }
   .body :global(a) { text-decoration-color: var(--accent); }
+  .body :global(table) {
+    width: 100%;
+    margin-top: var(--s-5);
+    border-collapse: collapse;
+    font-size: var(--step--1);
+  }
+  .body :global(p + table),
+  .body :global(table + p) { margin-top: var(--s-5); }
+  .body :global(th),
+  .body :global(td) {
+    padding: var(--s-2) var(--s-3) var(--s-2) 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .body :global(th) { font-family: var(--font-mono); font-weight: 400; color: var(--muted); }
+  .body :global(td:first-child),
+  .body :global(td:last-child) { font-family: var(--font-mono); white-space: nowrap; }
+  .body :global(th:last-child),
+  .body :global(td:last-child) { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
   .body :global(img) {
     display: block;
     max-width: 100%;

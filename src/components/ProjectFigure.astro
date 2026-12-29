@@ -2,6 +2,7 @@
 import { Picture } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import Arc4Figure from './figures/Arc4Figure.astro';
+import EdgeplayFigure from './figures/EdgeplayFigure.astro';
 import F1tenthFigure from './figures/F1tenthFigure.astro';
 import FitnessFigure from './figures/FitnessFigure.astro';
 
@@ -36,6 +37,7 @@ const host = liveUrl ? new URL(liveUrl).host : undefined;
   ) : diagram ? (
     <figure class="fig diagram-wrap" tabindex={standalone ? 0 : undefined}>
       {diagram === 'arc4' && <Arc4Figure />}
+      {diagram === 'edgeplay' && <EdgeplayFigure />}
       {diagram === 'f1tenth' && <F1tenthFigure />}
       {diagram === 'fitness' && <FitnessFigure />}
     </figure>

@@ -1,0 +1,89 @@
+---
+/** Edgeplay's pipeline: the vision row only proposes cards; the math row runs on confirmed cards alone. */
+const w = 206;
+const h = 56;
+const top = 40;
+const bottom = 196;
+const xs = [16, 257, 498];
+const vision = [
+  { title: 'Camera', sub: 'iPhone or Ray-Ban Meta' },
+  { title: 'YOLO26n detector', sub: 'card corners, 10–15 Hz' },
+  { title: 'Tracker', sub: 'pairs corners, votes' },
+];
+// Right to left, so the flow snakes down from the tracker.
+const exact = [
+  { title: 'Explanation', sub: 'engine numbers only', x: xs[0] },
+  { title: 'Exact EV engine', sub: 'all cards since shuffle', x: xs[1] },
+];
+---
+
+<svg class="diagram edgeplay" viewBox="0 0 720 300" role="img" aria-labelledby="ep-title ep-desc">
+  <title id="ep-title">Edgeplay's pipeline</title>
+  <desc id="ep-desc">
+    The phone or glasses camera sends frames to a YOLO26n detector that finds card corners 10 to 15 times a second.
+    A tracker pairs each card's corners and votes over frames, and proposes candidate cards.
+    The user confirms or corrects each card. Only then does the exact expected-value engine run, using every card seen since the shuffle,
+    and the explanation is written from the engine's numbers only. Nothing is advised while a card is unconfirmed.
+  </desc>
+
+  <defs>
+    <marker id="ep-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead" />
+    </marker>
+  </defs>
+
+  <text class="small muted" x={xs[0]} y={top - 14}>Vision: a best guess</text>
+  <text class="small muted" x={xs[0]} y={bottom - 14}>Math: exact, on confirmed cards only</text>
+
+  {
+    vision.map((n, i) => (
+      <g class="step" style={`--i:${i}`}>
+        <rect class="node" x={xs[i]} y={top} width={w} height={h} rx="4" />
+        <text class="small" x={xs[i] + 14} y={top + 23}>{n.title}</text>
+        <text class="small muted" x={xs[i] + 14} y={top + 41}>{n.sub}</text>
+      </g>
+    ))
+  }
+  <path class="edge-line" d={`M${xs[0] + w} ${top + h / 2} L${xs[1] - 6} ${top + h / 2}`} marker-end="url(#ep-arrow)" />
+  <path class="edge-line" d={`M${xs[1] + w} ${top + h / 2} L${xs[2] - 6} ${top + h / 2}`} marker-end="url(#ep-arrow)" />
+
+  <path class="edge-line" d={`M${xs[2] + w / 2} ${top + h} L${xs[2] + w / 2} ${bottom - 6}`} marker-end="url(#ep-arrow)" />
+  <text class="small muted" x={xs[2] + w / 2 - 10} y={(top + h + bottom) / 2 + 4} text-anchor="end">candidate cards</text>
+
+  <g class="step" style="--i:3">
+    <rect class="node gate" x={xs[2]} y={bottom} width={w} height={h} rx="4" />
+    <text class="small" x={xs[2] + 14} y={bottom + 23}>You confirm each card</text>
+    <text class="small muted" x={xs[2] + 14} y={bottom + 41}>one tap, or correct it</text>
+  </g>
+
+  {
+    exact.map((n, i) => (
+      <g class="step" style={`--i:${5 - i}`}>
+        <rect class={`node${i === 1 ? ' core' : ''}`} x={n.x} y={bottom} width={w} height={h} rx="4" />
+        <text class="small" x={n.x + 14} y={bottom + 23}>{n.title}</text>
+        <text class="small muted" x={n.x + 14} y={bottom + 41}>{n.sub}</text>
+      </g>
+    ))
+  }
+  <path class="edge-line" d={`M${xs[2]} ${bottom + h / 2} L${xs[1] + w + 6} ${bottom + h / 2}`} marker-end="url(#ep-arrow)" />
+  <path class="edge-line" d={`M${xs[1]} ${bottom + h / 2} L${xs[0] + w + 6} ${bottom + h / 2}`} marker-end="url(#ep-arrow)" />
+
+  <text class="small accent-text" x={xs[2] + w} y={bottom + h + 28} text-anchor="end">no advice while any card is unconfirmed</text>
+</svg>
+
+<style>
+  .node { fill: var(--surface); stroke: var(--muted); stroke-width: 1.25; }
+  .node.core { stroke: var(--text); stroke-width: 1.5; }
+  .node.gate { stroke: var(--accent); stroke-width: 2; }
+  .edge-line { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+  .arrowhead { fill: var(--muted); }
+  /* Beats ProjectFigure's text colour, which is more specific than a single class. */
+  .edgeplay .accent-text { fill: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .step .node:not(.gate) { animation: ep-cycle 9s var(--ease-out) infinite; animation-delay: calc(var(--i) * 1.5s); }
+    @keyframes ep-cycle {
+      0%, 15%, 100% { stroke: var(--muted); }
+      3%, 12% { stroke: var(--accent); }
+    }
+  }
+</style>
