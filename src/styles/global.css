@@ -371,3 +371,15 @@ body::before {
 @media print {
   body::before { display: none; }
 }
+
+/* Touch screens: grow small link targets to about 40 px tall without moving the layout. */
+@media (pointer: coarse) {
+  .site-header .home,
+  .site-header nav a,
+  .links a,
+  .press a {
+    display: inline-block;
+    padding-block: 0.6em;
+    margin-block: -0.6em;
+  }
+}

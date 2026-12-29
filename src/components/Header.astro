@@ -97,6 +97,8 @@ const links = [
   @media (max-width: 40rem) {
     .site-header { flex-wrap: wrap; row-gap: var(--s-2); }
     nav { order: 3; width: 100%; }
+    /* Spread across the row with no fixed gap, so all five fit on a 320 px phone. */
+    nav ul { justify-content: space-between; column-gap: var(--s-1); }
     .palette-trigger { display: none !important; }
   }
 </style>
