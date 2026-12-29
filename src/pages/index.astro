@@ -11,6 +11,8 @@ import { orderedProjects } from '../lib/projects';
 import { experience, publication, skills } from '../data/experience';
 
 const { all, featured, more } = await orderedProjects();
+// Each role shows its first few points; the rest sit behind a "more" toggle.
+const SHOWN_POINTS = 3;
 
 // Which projects list each skill in their tech (or extra skills), so a skill chip can filter to them.
 const skillAliases: Record<string, string[]> = { 'C/C++': ['C', 'C++', 'C++20'], SQL: ['PostgreSQL'], Swift: ['Swift 6'], YOLO: ['YOLO', 'YOLOv8'] };
@@ -25,7 +27,10 @@ const usedBy = (skill: string) =>
     <CircuitArt />
     <section class="hero container" aria-labelledby="name">
       <div class="hero-text">
-      <p class="meta">{site.location}</p>
+      <p class="meta hero-meta">
+        <span>{site.location}</span>
+        <a class="open" href="/contact"><span class="dot" aria-hidden="true"></span>{site.availability}</a>
+      </p>
       <h1 id="name">{site.name}</h1>
       <p class="tagline">{site.tagline}</p>
       <p class="now">
@@ -59,10 +64,15 @@ const usedBy = (skill: string) =>
         {featured.map((p, i) => <FeaturedProject project={p} index={i} />)}
       </div>
 
-      <h3 class="subhead">More projects</h3>
-      <div class="list list--grid">
-        {more.map((p) => <ProjectRow project={p} compact />)}
-      </div>
+      <details class="more" data-more>
+        <summary class="subhead">
+          <span class="more-label">{more.length} more projects</span>
+          <span class="more-hint" aria-hidden="true">{more.slice(0, 3).map((p) => p.data.title).join(', ')}, …</span>
+        </summary>
+        <div class="list list--grid">
+          {more.map((p) => <ProjectRow project={p} compact />)}
+        </div>
+      </details>
     </section>
 
     <section id="experience" class="section" aria-labelledby="experience-title">
@@ -89,9 +99,19 @@ const usedBy = (skill: string) =>
                   </ul>
                 )}
               </div>
-              <ul class="points">
-                {r.points.map((pt) => <li>{pt}</li>)}
-              </ul>
+              <div class="points-wrap">
+                <ul class="points">
+                  {r.points.slice(0, SHOWN_POINTS).map((pt) => <li>{pt}</li>)}
+                </ul>
+                {r.points.length > SHOWN_POINTS && (
+                  <details class="more-points">
+                    <summary><span class="when-closed">{r.points.length - SHOWN_POINTS} more</span><span class="when-open">Show fewer</span><span class="visually-hidden"> points from {r.org}</span></summary>
+                    <ul class="points">
+                      {r.points.slice(SHOWN_POINTS).map((pt) => <li>{pt}</li>)}
+                    </ul>
+                  </details>
+                )}
+              </div>
             </li>
           ))
         }
@@ -211,13 +231,54 @@ const usedBy = (skill: string) =>
     list-style: none;
   }
 
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: 0.2em 0.7em;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 150ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .open:hover { border-color: var(--accent); }
+  }
+
+  .more { margin-top: var(--s-7); }
   .subhead {
-    margin-top: var(--s-7);
-    margin-bottom: var(--s-2);
-    font-size: var(--step--1);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-4) 0;
+    border-block: 1px solid var(--line);
     font-family: var(--font-mono);
-    font-weight: 400;
+    font-size: var(--step--1);
     color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+  .subhead::-webkit-details-marker { display: none; }
+  .more-label { color: var(--text); font-weight: 600; }
+  .more-label::before { content: '+ '; color: var(--accent); }
+  .more[open] .more-label::before { content: '− '; }
+  .more[open] .more-hint { display: none; }
+  .more[open] .subhead { border-bottom-color: transparent; margin-bottom: var(--s-2); }
+  @media (hover: hover) {
+    .subhead:hover .more-label { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.22em; }
+  }
+  .subhead:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Phones: the home cards drop diagrams that would need sideways scrolling; their pages keep them. */
+  @media (max-width: 40rem) {
+    .showcase :global(.figure-link:has(.diagram-wrap)) { display: none; }
   }
 
   .showcase {
@@ -305,6 +366,29 @@ const usedBy = (skill: string) =>
     gap: var(--s-2);
   }
   .points li::marker { color: var(--muted); }
+  .more-points { margin-top: var(--s-2); }
+  .more-points > summary {
+    width: fit-content;
+    margin-left: 1.1em;
+    padding-block: var(--s-1);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+  .more-points > summary::-webkit-details-marker { display: none; }
+  .more-points > summary::before { content: '+ '; color: var(--accent); }
+  .more-points[open] > summary::before { content: '− '; }
+  .more-points .when-open,
+  .more-points[open] .when-closed { display: none; }
+  .more-points[open] .when-open { display: inline; }
+  /* Open, the extra points read as part of the list above and the toggle moves below them. */
+  .more-points { display: flex; flex-direction: column; }
+  .more-points[open] > summary { order: 1; margin-top: var(--s-2); }
+  .more-points .points { margin-top: 0; }
+  .more-points > summary:hover { color: var(--text); }
+  .more-points > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (min-width: 56rem) {
     .role {
       display: grid;
@@ -313,7 +397,7 @@ const usedBy = (skill: string) =>
     }
     .role-head { display: grid; align-content: start; gap: var(--s-2); }
     .dates { text-align: left; }
-    .points { margin-top: 0; }
+    .points-wrap > .points { margin-top: 0; }
   }
   @media (max-width: 40rem) {
     .dates { text-align: left; display: block; }

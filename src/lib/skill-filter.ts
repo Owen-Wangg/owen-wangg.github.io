@@ -14,10 +14,14 @@ export function initSkillFilter(): void {
   const projects = Array.from(section.querySelectorAll<HTMLElement>('[data-project]'));
   const moreHeading = section.querySelector<HTMLElement>('.subhead');
   const moreList = section.querySelector<HTMLElement>('.list--grid');
+  const more = section.querySelector<HTMLDetailsElement>('[data-more]');
+  // Whether the visitor had "More projects" open, so clearing a filter puts it back.
+  let moreWasOpen = more?.open ?? false;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const buttons: HTMLButtonElement[] = [];
 
   function clear(): void {
+    if (more && section!.classList.contains('is-filtered')) more.open = moreWasOpen;
     section!.classList.remove('is-filtered');
     projects.forEach((p) => p.classList.remove('is-match'));
     moreHeading?.classList.remove('is-empty');
@@ -27,6 +31,7 @@ export function initSkillFilter(): void {
 
   function select(button: HTMLButtonElement, skill: string, ids: string[]): void {
     clear();
+    if (more) moreWasOpen = more.open;
     button.setAttribute('aria-pressed', 'true');
     section!.classList.add('is-filtered');
     const titles: string[] = [];
@@ -35,7 +40,9 @@ export function initSkillFilter(): void {
       p.classList.toggle('is-match', match);
       if (match) titles.push(p.dataset.title ?? '');
     });
-    moreHeading?.classList.toggle('is-empty', !moreList?.querySelector('.is-match'));
+    const moreMatches = Boolean(moreList?.querySelector('.is-match'));
+    moreHeading?.classList.toggle('is-empty', !moreMatches);
+    if (more && moreMatches) more.open = true;
     const n = titles.length;
     const list = n > 1 ? `${titles.slice(0, -1).join(', ')} and ${titles[n - 1]}` : titles[0];
     text!.textContent = `Showing ${n} project${n === 1 ? '' : 's'} built with ${skill}: ${list}.`;

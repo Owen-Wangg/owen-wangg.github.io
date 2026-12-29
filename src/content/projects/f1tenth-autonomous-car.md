@@ -5,7 +5,7 @@ outcome: A 1/10-scale autonomous car that reacts to traffic signs detected by YO
 metrics: ["5 sign behaviours", "6,500+ training images"]
 tech: [Python, ROS 2, YOLOv8, Jetson Nano, LIDAR, Intel RealSense]
 githubUrl: https://github.com/owen-wangg/vehicle-sign-detection
-featured: true
+featured: false
 date: 2025-09-01
 diagram: f1tenth
 ---

@@ -21,6 +21,8 @@ export const site = {
     'Computer Engineering student at UBC. I build backend and cloud software, most recently secure generative AI apps on AWS.',
   /** The "Now" line. Keep it short and true; update it when it changes. */
   now: 'Software Developer Intern at the UBC Cloud Innovation Centre, working with AWS Solutions Architects.',
+  /** Shown as a pill in the hero, linking to the contact page. Keep it true. */
+  availability: 'Open to SWE internships',
   jobTitle: 'Software Developer Intern',
   school: 'University of British Columbia',
 } as const;

@@ -6,7 +6,7 @@ metrics: ["24 cores", "17.5× faster than 2 cores", "Fmax 92 MHz"]
 tech: [SystemVerilog, FPGA, DE1-SoC, Quartus Prime]
 skills: [ModelSim]
 githubUrl: https://github.com/owen-wangg/arc4-decryption-engine
-featured: true
+featured: false
 date: 2025-11-01
 diagram: arc4
 demo: arc4

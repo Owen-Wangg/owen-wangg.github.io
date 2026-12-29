@@ -7,7 +7,7 @@ tech: [TypeScript, React, Vite, Supabase, PostgreSQL, Vitest, GitHub Actions]
 skills: [React Testing Library, OAuth 2.0, Vercel]
 liveUrl: https://owen-fitness.vercel.app
 githubUrl: https://github.com/owen-wangg/FitnessTracker
-featured: true
+featured: false
 date: 2025-06-01
 ongoing: true
 diagram: fitness
