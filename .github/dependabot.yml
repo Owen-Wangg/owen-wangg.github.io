@@ -12,6 +12,10 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    # Major versions can break the build or move font files; take those by hand.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       dependencies:
         patterns: ['*']
