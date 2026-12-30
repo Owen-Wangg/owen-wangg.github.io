@@ -15,9 +15,22 @@ const exact = [
   { title: 'Explanation', sub: 'engine numbers only', x: xs[0] },
   { title: 'Exact EV engine', sub: 'all cards since shuffle', x: xs[1] },
 ];
+
+// Phones: the same pipeline as one column, top to bottom. Arrows run down the left at ax.
+const tw = 328;
+const th = 52;
+const ax = 48;
+const tall = [
+  { ...vision[0], y: 34 },
+  { ...vision[1], y: 116 },
+  { ...vision[2], y: 198 },
+  { title: 'You confirm each card', sub: 'one tap, or correct it', y: 300, kind: 'gate' },
+  { ...exact[1], y: 412, kind: 'core' },
+  { ...exact[0], y: 494 },
+];
 ---
 
-<svg class="diagram edgeplay" viewBox="0 0 720 300" role="img" aria-labelledby="ep-title ep-desc">
+<svg class="diagram edgeplay wide" viewBox="0 0 720 300" role="img" aria-labelledby="ep-title ep-desc">
   <title id="ep-title">Edgeplay's pipeline</title>
   <desc id="ep-desc">
     The phone or glasses camera sends frames to a YOLO26n detector that finds card corners 10 to 15 times a second.
@@ -69,6 +82,41 @@ const exact = [
   <path class="edge-line" d={`M${xs[1]} ${bottom + h / 2} L${xs[0] + w + 6} ${bottom + h / 2}`} marker-end="url(#ep-arrow)" />
 
   <text class="small accent-text" x={xs[2] + w} y={bottom + h + 28} text-anchor="end">no advice while any card is unconfirmed</text>
+</svg>
+
+<svg class="diagram edgeplay tall" viewBox="0 0 360 590" role="img" aria-labelledby="ep-t-title ep-t-desc">
+  <title id="ep-t-title">Edgeplay's pipeline</title>
+  <desc id="ep-t-desc">
+    The phone or glasses camera sends frames to a YOLO26n detector that finds card corners 10 to 15 times a second.
+    A tracker pairs each card's corners and votes over frames, and proposes candidate cards.
+    The user confirms or corrects each card. Only then does the exact expected-value engine run, using every card seen since the shuffle,
+    and the explanation is written from the engine's numbers only. Nothing is advised while a card is unconfirmed.
+  </desc>
+
+  <defs>
+    <marker id="ep-t-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead" />
+    </marker>
+  </defs>
+
+  <text class="small muted" x="16" y="22">Vision: a best guess</text>
+  {
+    tall.map((n, i) => (
+      <g class="step" style={`--i:${i}`}>
+        <rect class:list={['node', n.kind]} x="16" y={n.y} width={tw} height={th} rx="4" />
+        <text class="small" x="30" y={n.y + 22}>{n.title}</text>
+        <text class="small muted" x="30" y={n.y + 40}>{n.sub}</text>
+      </g>
+    ))
+  }
+  {
+    tall.slice(0, -1).map((n, i) => (
+      <path class="edge-line" d={`M${ax} ${n.y + th} L${ax} ${tall[i + 1]!.y - 2}`} marker-end="url(#ep-t-arrow)" />
+    ))
+  }
+  <text class="small muted" x={ax + 16} y="279">candidate cards</text>
+  <text class="small muted" x={ax + 16} y="386">Math: exact, on confirmed cards only</text>
+  <text class="small accent-text" x="16" y="576">no advice while any card is unconfirmed</text>
 </svg>
 
 <style>

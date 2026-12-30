@@ -4,9 +4,13 @@ const behaviours = ['Stop', 'Yield', 'Keep right', 'No through: 3-point turn', '
 const cx = 320;
 const cy = 150;
 const nodes = behaviours.map((label, i) => ({ label, x: 500, y: 34 + i * 52 }));
+
+// Phones: inputs on top, wall following in the middle, behaviours down a spine at sx.
+const sx = 40;
+const tallNodes = behaviours.map((label, i) => ({ label, y: 214 + i * 44 }));
 ---
 
-<svg class="diagram f1" viewBox="0 0 720 300" role="img" aria-labelledby="f1-title f1-desc">
+<svg class="diagram f1 wide" viewBox="0 0 720 300" role="img" aria-labelledby="f1-title f1-desc">
   <title id="f1-title">Sign-reaction state machine</title>
   <desc id="f1-desc">
     Camera frames go to a YOLOv8 sign detector. Detections drive a state machine that switches the car from wall following into one of five behaviours: stop, yield, keep right, a 3-point turn at no-through signs, or finish.
@@ -53,6 +57,52 @@ const nodes = behaviours.map((label, i) => ({ label, x: 500, y: 34 + i * 52 }));
     ))
   }
   <text class="small muted" x="392" y="20">on detection</text>
+</svg>
+
+<svg class="diagram f1 tall" viewBox="0 0 360 452" role="img" aria-labelledby="f1-t-title f1-t-desc">
+  <title id="f1-t-title">Sign-reaction state machine</title>
+  <desc id="f1-t-desc">
+    Camera frames go to a YOLOv8 sign detector. Detections drive a state machine that switches the car from wall following into one of five behaviours: stop, yield, keep right, a 3-point turn at no-through signs, or finish.
+    Separately, LIDAR time-to-collision triggers emergency braking.
+  </desc>
+
+  <defs>
+    <marker id="f1-t-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead" />
+    </marker>
+    <marker id="f1-t-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead-accent" />
+    </marker>
+  </defs>
+
+  <rect class="node input" x="16" y="16" width="160" height="44" rx="4" />
+  <text class="small" x="28" y="35">RealSense camera</text>
+  <text class="small muted" x="28" y="51">→ YOLOv8 signs</text>
+
+  <rect class="node input" x="184" y="16" width="160" height="44" rx="4" />
+  <text class="small" x="196" y="35">Hokuyo 2D LIDAR</text>
+  <text class="small muted" x="196" y="51">→ time-to-collision</text>
+
+  <path class="edge" d="M120 60 L120 98" marker-end="url(#f1-t-arrow)" />
+
+  <rect class="node core" x="88" y="100" width="184" height="60" rx="6" />
+  <text class="label" x="180" y="126" text-anchor="middle">Wall following</text>
+  <text class="small muted" x="180" y="145" text-anchor="middle">default driving</text>
+
+  <path class="edge" d={`M180 160 L180 180 L${sx} 180 L${sx} ${tallNodes.at(-1)!.y}`} />
+  <text class="small muted" x="192" y="184">on detection</text>
+  {
+    tallNodes.map((n, i) => (
+      <g class="beh" style={`--i:${i}`}>
+        <path class="edge" d={`M${sx} ${n.y} L${sx + 18} ${n.y}`} marker-end="url(#f1-t-arrow)" />
+        <rect class="node beh-box" x={sx + 20} y={n.y - 17} width={i === 3 ? 204 : 132} height="34" rx="17" />
+        <text class="small" x={sx + 36} y={n.y + 5}>{n.label}</text>
+      </g>
+    ))
+  }
+
+  <path class="edge accent" d="M264 60 L264 76 L336 76 L336 414" marker-end="url(#f1-t-arrow-accent)" />
+  <text class="small accent-text" x="344" y="440" text-anchor="end">emergency brake overrides everything</text>
 </svg>
 
 <style>

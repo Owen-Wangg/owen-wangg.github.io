@@ -9,11 +9,9 @@ import FitnessFigure from './figures/FitnessFigure.astro';
 interface Props {
   project: CollectionEntry<'projects'>;
   eager?: boolean;
-  /** On its own page (not inside a link): let keyboard users focus and scroll a wide diagram. */
-  standalone?: boolean;
 }
 
-const { project, eager = false, standalone = false } = Astro.props;
+const { project, eager = false } = Astro.props;
 const { cover, coverAlt, diagram, liveUrl, title } = project.data;
 const host = liveUrl ? new URL(liveUrl).host : undefined;
 ---
@@ -35,7 +33,7 @@ const host = liveUrl ? new URL(liveUrl).host : undefined;
       />
     </figure>
   ) : diagram ? (
-    <figure class="fig diagram-wrap" tabindex={standalone ? 0 : undefined}>
+    <figure class="fig diagram-wrap">
       {diagram === 'arc4' && <Arc4Figure />}
       {diagram === 'edgeplay' && <EdgeplayFigure />}
       {diagram === 'f1tenth' && <F1tenthFigure />}
@@ -81,11 +79,12 @@ const host = liveUrl ? new URL(liveUrl).host : undefined;
     width: 100%;
     height: auto;
   }
-  /* Phones: keep diagram text legible and let it scroll sideways. */
+  /* Each diagram draws a wide layout and a tall one; phones get the tall one, at full size. */
+  .diagram-wrap :global(svg.tall) { display: none; }
   @media (max-width: 40rem) {
-    .diagram-wrap { overflow-x: auto; padding: var(--s-3); }
-    .diagram-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .diagram-wrap :global(svg) { width: 600px; max-width: none; }
+    .diagram-wrap { padding: var(--s-3); }
+    .diagram-wrap :global(svg.wide) { display: none; }
+    .diagram-wrap :global(svg.tall) { display: block; }
   }
   .diagram-wrap :global(text) {
     font-family: var(--font-mono);

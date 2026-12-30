@@ -9,7 +9,7 @@ const rows = [
 ];
 ---
 
-<svg class="diagram fit" viewBox="0 0 720 300" role="img" aria-labelledby="fit-title fit-desc">
+<svg class="diagram fit wide" viewBox="0 0 720 300" role="img" aria-labelledby="fit-title fit-desc">
   <title id="fit-title">Fitness Tracker data isolation diagram</title>
   <desc id="fit-desc">
     A signed-in user's request passes through a Postgres row-level security policy, which only returns rows the user
@@ -64,6 +64,59 @@ const rows = [
     <text class="small accent-text" x="14" y="166">all or nothing</text>
   </g>
   <text class="small muted" x="16" y="292">Example rows are illustrative.</text>
+</svg>
+
+<svg class="diagram fit tall" viewBox="0 0 360 548" role="img" aria-labelledby="fit-t-title fit-t-desc">
+  <title id="fit-t-title">Fitness Tracker data isolation diagram</title>
+  <desc id="fit-t-desc">
+    A signed-in user's request passes through a Postgres row-level security policy, which only returns rows the user
+    owns; other users' rows are blocked. Saving an exercise writes the exercise and its sets in one Postgres
+    function, so a failure can't leave a half-saved exercise. Example rows are illustrative.
+  </desc>
+
+  <defs>
+    <marker id="fit-t-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" class="arrowhead" />
+    </marker>
+  </defs>
+
+  <rect class="node" x="16" y="16" width="200" height="52" rx="4" />
+  <text class="small" x="30" y="38">React client</text>
+  <text class="small muted" x="30" y="55">signed in (Supabase)</text>
+  <path class="edge" d="M116 68 L116 92" marker-end="url(#fit-t-arrow)" />
+
+  <rect class="gate" x="16" y="96" width="328" height="16" rx="3" />
+  <text class="label" x="16" y="136">RLS</text>
+  <text class="small muted" x="56" y="136">owner = you</text>
+
+  <text class="label" x="16" y="172">Postgres: workout_sets</text>
+  {
+    rows.map((r, i) => (
+      <g>
+        <rect class:list={['row', r.owner]} x="16" y={184 + i * 36} width="328" height="28" rx="3" />
+        <text class:list={['small', r.owner === 'other' && 'muted']} x="30" y={203 + i * 36}>
+          {r.owner === 'you' ? r.label : 'other user'}
+        </text>
+        {r.owner === 'other' ? (
+          <text class="small muted" x="330" y={203 + i * 36} text-anchor="end">blocked</text>
+        ) : (
+          <text class="small accent-text" x="330" y={203 + i * 36} text-anchor="end">visible</text>
+        )}
+      </g>
+    ))
+  }
+
+  <g transform="translate(16 378)">
+    <rect class="txn" x="0" y="0" width="328" height="136" rx="6" />
+    <text class="label" x="14" y="24">Atomic save</text>
+    <text class="small accent-text" x="314" y="24" text-anchor="end">all or nothing</text>
+    <text class="small muted" x="14" y="42">one Postgres function</text>
+    <rect class="node" x="14" y="58" width="300" height="30" rx="3" />
+    <text class="small" x="24" y="78">workout_exercises</text>
+    <rect class="node" x="14" y="96" width="300" height="30" rx="3" />
+    <text class="small" x="24" y="116">workout_sets</text>
+  </g>
+  <text class="small muted" x="16" y="540">Example rows are illustrative.</text>
 </svg>
 
 <style>

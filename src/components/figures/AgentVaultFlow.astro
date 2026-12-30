@@ -16,11 +16,16 @@ const gates = [
 ];
 // Each flow starts at the agent, runs through the gates, then curves to its outcome.
 const flow = (y: number) => `M156 150 L460 150 C490 150 490 ${y + 28} 516 ${y + 28}`;
+
+// Phones: one column. The call drops through the checks, then a spine at x=40 branches to each outcome.
+const tallOutcomes = outcomes.map((o, i) => ({ ...o, y: 360 + i * 64 }));
+const tallGates = gates.map((g, i) => ({ ...g, y: 150 + i * 50 }));
+const tallFlow = (y: number) => `M180 76 L180 334 L40 334 L40 ${y + 26} L58 ${y + 26}`;
 ---
 
 <figure class="av-flow" data-av-flow>
   <div class="frame">
-    <svg viewBox="0 0 720 290" role="img" aria-labelledby="avf-title avf-desc">
+    <svg class="wide" viewBox="0 0 720 290" role="img" aria-labelledby="avf-title avf-desc">
       <title id="avf-title">How AgentVault checks a tool call</title>
       <desc id="avf-desc">
         An AI agent makes a payment or high-risk tool call over MCP. AgentVault checks it against spend limits, taint
@@ -73,6 +78,56 @@ const flow = (y: number) => `M156 150 L460 150 C490 150 490 ${y + 28} 516 ${y + 
         {outcomes.map((o) => <circle class={`dot dot-${o.key}`} r="6" style={`offset-path: path('${flow(o.y)}')`} />)}
       </g>
     </svg>
+
+    <svg class="tall" viewBox="0 0 360 596" role="img" aria-labelledby="avf-t-title avf-t-desc">
+      <title id="avf-t-title">How AgentVault checks a tool call</title>
+      <desc id="avf-t-desc">
+        An AI agent makes a payment or high-risk tool call over MCP. AgentVault checks it against spend limits, taint
+        rules and the agent's declared task scope. The call is then allowed through to a payment rail such as Stripe,
+        PayPal or x402, held until a person approves it, or blocked. Every decision is written to a tamper-evident
+        audit log.
+      </desc>
+      <defs>
+        <marker id="avf-t-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L8 4 L0 8 Z" class="arrowhead" />
+        </marker>
+      </defs>
+
+      <rect class="node" x="110" y="16" width="140" height="60" rx="4" />
+      <text class="label" x="124" y="42">AI agent</text>
+      <text class="small muted" x="124" y="62">tool call (MCP)</text>
+
+      <rect class="vault" x="40" y="100" width="280" height="210" rx="6" />
+      <text class="label strong" x="56" y="126">AgentVault</text>
+      <path class="edge" d="M180 76 L180 334 L40 334 L40 386" />
+      {
+        tallGates.map((g, i) => (
+          <g>
+            <rect class="gate" x="150" y={g.y} width="60" height="14" rx="3" />
+            <rect class={`gate-hit hit-${i}`} x="150" y={g.y} width="60" height="14" rx="3" />
+            <text class="small" x="222" y={g.y + 11}>{g.top} {g.bottom}</text>
+          </g>
+        ))
+      }
+
+      {
+        tallOutcomes.map((o) => (
+          <g>
+            <path class="edge" d={`M40 ${Math.max(334, o.y - 38)} L40 ${o.y + 26} L56 ${o.y + 26}`} marker-end="url(#avf-t-arrow)" />
+            <rect class="node" x="60" y={o.y} width="284" height="52" rx="4" />
+            <rect class={`out-hit out-${o.key}`} x="60" y={o.y} width="284" height="52" rx="4" />
+            <text class="label" x="74" y={o.y + 22}>{o.title}</text>
+            <text class="small muted" x="74" y={o.y + 40}>{o.note}</text>
+          </g>
+        ))
+      }
+      <text class="small muted" x="16" y="572">every decision →</text>
+      <text class="small muted" x="16" y="588">tamper-evident audit log</text>
+
+      <g aria-hidden="true">
+        {tallOutcomes.map((o) => <circle class={`dot dot-${o.key}`} r="6" style={`offset-path: path('${tallFlow(o.y)}')`} />)}
+      </g>
+    </svg>
   </div>
   <figcaption>
     <span>Each call is checked before it reaches a payment tool, then allowed, held for a person, or blocked.</span>
@@ -91,9 +146,12 @@ const flow = (y: number) => `M156 150 L460 150 C490 150 490 ${y + 28} 516 ${y + 
       var(--bg);
   }
   svg { display: block; width: 100%; height: auto; }
+  /* A wide layout and a tall one; phones get the tall one, at full size. */
+  svg.tall { display: none; }
   @media (max-width: 40rem) {
-    .frame { overflow-x: auto; padding: var(--s-3); }
-    svg { width: 600px; max-width: none; }
+    .frame { padding: var(--s-3); }
+    svg.wide { display: none; }
+    svg.tall { display: block; }
   }
   text { font-family: var(--font-mono); fill: var(--text); }
   .label { font-size: 14px; }
@@ -146,6 +204,10 @@ const flow = (y: number) => `M156 150 L460 150 C490 150 490 ${y + 28} 516 ${y + 
       .gate-hit { animation: avf-gate 3s linear infinite; }
       .hit-1 { animation-delay: 0.42s; }
       .hit-2 { animation-delay: 0.85s; }
+      /* The tall layout's checks sit nearer the start of each path, so they light earlier. */
+      .tall .hit-0 { animation-delay: -0.17s; }
+      .tall .hit-1 { animation-delay: 0.05s; }
+      .tall .hit-2 { animation-delay: 0.27s; }
       .out-hit { animation: avf-out 9s linear infinite; }
       .out-held { animation-delay: 3s; }
       .out-block { animation-delay: 6s; }
