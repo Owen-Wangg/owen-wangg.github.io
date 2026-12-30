@@ -51,6 +51,10 @@ const personLd = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Cross-page transitions. Inline, because from the stylesheet a new page often painted before
+         reading the opt-in and skipped the transition. A project's figure and title also morph:
+         ProjectFigure, FeaturedProject, ProjectRow and the project page share their names. -->
+    <style is:inline>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
     {[sans400, sans600, mono400].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -102,6 +106,13 @@ const personLd = {
       import { sayHello } from '../lib/hello';
       import { initCatCoco } from '../lib/coco-ascii';
       initKonami();
+      // Printing: open every collapsed section so the page prints whole, then put them back.
+      let closed: HTMLDetailsElement[] = [];
+      addEventListener('beforeprint', () => {
+        closed = [...document.querySelectorAll('details:not([open])')] as HTMLDetailsElement[];
+        closed.forEach((d) => (d.open = true));
+      });
+      addEventListener('afterprint', () => closed.forEach((d) => (d.open = false)));
       initCatCoco();
       sayHello();
     </script>

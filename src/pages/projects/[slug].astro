@@ -41,7 +41,7 @@ const sideEnd = (demo ? 6 : flow ? 5 : 4) + 1;
     <p class="meta back"><a href="/#projects">← All projects</a></p>
 
     <header class="intro prose">
-      <h1>{title}</h1>
+      <h1 style={`view-transition-name: title-${project.id}; view-transition-class: morph-title`}>{title}</h1>
       <p class="lede">{outcome}</p>
     </header>
 

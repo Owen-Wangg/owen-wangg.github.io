@@ -17,7 +17,7 @@ const num = String(index + 1).padStart(2, '0');
 <article class="featured" data-project={project.id} data-title={title}>
   <div class="head">
     <span class="num meta" aria-hidden="true">{num}</span>
-    <h3><a href={href}>{title}</a></h3>
+    <h3 style={`view-transition-name: title-${project.id}; view-transition-class: morph-title`}><a href={href}>{title}</a></h3>
     <span class="meta year">{ongoing ? `${year}–now` : year}</span>
   </div>
   <a class="figure-link" href={href} tabindex="-1" aria-hidden="true">

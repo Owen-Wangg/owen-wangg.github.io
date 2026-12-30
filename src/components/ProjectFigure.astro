@@ -14,11 +14,13 @@ interface Props {
 const { project, eager = false } = Astro.props;
 const { cover, coverAlt, diagram, liveUrl, title } = project.data;
 const host = liveUrl ? new URL(liveUrl).host : undefined;
+// Shared with the same figure on the other page, so the browser morphs one into the other.
+const morph = `view-transition-name: fig-${project.id}; view-transition-class: morph-fig`;
 ---
 
 {
   cover ? (
-    <figure class="fig shot">
+    <figure class="fig shot" style={morph}>
       <div class="chrome" aria-hidden="true">
         <span class="url">{host ?? title}</span>
       </div>
@@ -33,7 +35,7 @@ const host = liveUrl ? new URL(liveUrl).host : undefined;
       />
     </figure>
   ) : diagram ? (
-    <figure class="fig diagram-wrap">
+    <figure class="fig diagram-wrap" style={morph}>
       {diagram === 'arc4' && <Arc4Figure />}
       {diagram === 'edgeplay' && <EdgeplayFigure />}
       {diagram === 'f1tenth' && <F1tenthFigure />}

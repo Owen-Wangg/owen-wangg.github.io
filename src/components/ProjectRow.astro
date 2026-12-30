@@ -14,7 +14,7 @@ const href = `/projects/${project.id}`;
 
 <article class:list={['row', { compact }]} data-project={project.id} data-title={title}>
   <div class="head">
-    <h3><a class="stretched" href={href}>{title}</a></h3>
+    <h3 style={`view-transition-name: title-${project.id}; view-transition-class: morph-title`}><a class="stretched" href={href}>{title}</a></h3>
     <span class="meta year">{ongoing ? `${year}–now` : year}</span>
   </div>
   <p class="outcome">{outcome}</p>

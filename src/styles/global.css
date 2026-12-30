@@ -71,10 +71,7 @@
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 
-@view-transition { navigation: auto; }
-
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
@@ -383,3 +380,26 @@ body::before {
     margin-block: -0.6em;
   }
 }
+
+/* Print: light colours, no decoration or controls, link targets written out. */
+@media print {
+  :root, :root[data-theme='dark'], :root[data-theme='light'] { color-scheme: light; --grain: none; }
+  body { font-size: 11pt; }
+  .skip-link, .tools, .site-header nav, [data-circuit], .hero-side, .cta, .palette-hint,
+  button, .more-points > summary, .more > summary, .filter-bar, .skills-hint,
+  .toc, .pager, [data-room], .demo, .retro-toast { display: none !important; }
+  a { text-decoration: none; color: inherit; }
+  a.ext[href^='http']::after { content: ' (' attr(href) ')'; font-size: 0.85em; color: var(--muted); }
+  .featured, .row, .role, figure, .stats li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+}
+
+/* Cross-page morphs (opt-in in Base.astro). A title grows from the new heading alone, since the old
+   one scaled up reads as a blurry ghost; a figure drops its old copy fast, since the browser bar
+   keeps its height and the two never line up. */
+::view-transition-group(*.morph-title),
+::view-transition-group(*.morph-fig) { animation-duration: 320ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(*.morph-title) { display: none; }
+::view-transition-new(*.morph-title) { animation: none; height: 100%; width: auto; }
+::view-transition-old(*.morph-fig) { animation-duration: 120ms; }
+
